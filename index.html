@@ -1,0 +1,2450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estadística Visual — Representación de Datos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue-dark:   #1a3a6b;
+  --blue-mid:    #2055a4;
+  --blue-light:  #4a7ecf;
+  --blue-pale:   #dce8f8;
+  --blue-ghost:  #f0f6ff;
+  --red-dark:    #8b1a1a;
+  --red-mid:     #c0392b;
+  --red-light:   #e05a4a;
+  --red-pale:    #fbe9e7;
+  --red-ghost:   #fff5f4;
+  --slate:       #4a5568;
+  --slate-light: #718096;
+  --border:      #dde3ec;
+  --bg:          #f7f9fc;
+  --white:       #ffffff;
+  --text:        #1a202c;
+  --text-soft:   #4a5568;
+  --success:     #2e7d54;
+  --warn:        #b45309;
+  --radius:      10px;
+  --radius-lg:   16px;
+  --shadow:      0 2px 12px rgba(26,58,107,0.09);
+  --shadow-md:   0 4px 24px rgba(26,58,107,0.13);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'Source Sans 3',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  font-size:15px;
+  line-height:1.6;
+}
+
+/* ── TOPBAR ── */
+.topbar{
+  background:var(--white);
+  border-bottom:1px solid var(--border);
+  padding:0 32px;
+  position:sticky;top:0;z-index:200;
+  box-shadow:0 1px 6px rgba(26,58,107,0.06);
+}
+.topbar-inner{
+  max-width:1280px;margin:0 auto;
+  display:flex;align-items:center;gap:28px;
+  height:58px;
+}
+.logo{
+  display:flex;align-items:center;gap:10px;
+  font-family:'Playfair Display',serif;
+  font-size:1.05rem;font-weight:700;
+  color:var(--blue-dark);
+  white-space:nowrap;
+  text-decoration:none;
+}
+.logo-icon{
+  width:34px;height:34px;
+  background:linear-gradient(135deg,var(--blue-mid),var(--blue-light));
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:17px;
+}
+.nav-pills{
+  display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;
+}
+.nav-pills::-webkit-scrollbar{display:none;}
+.npill{
+  background:none;border:none;
+  font-family:'Source Sans 3',sans-serif;
+  font-size:13.5px;font-weight:500;
+  color:var(--slate);
+  padding:7px 16px;border-radius:7px;
+  cursor:pointer;white-space:nowrap;
+  transition:.18s;
+}
+.npill:hover{background:var(--blue-ghost);color:var(--blue-mid);}
+.npill.active{
+  background:var(--blue-mid);color:#fff;
+}
+
+/* ── HERO ── */
+.hero{
+  background:linear-gradient(135deg,var(--blue-dark) 0%,var(--blue-mid) 60%,var(--blue-light) 100%);
+  color:#fff;padding:52px 32px 44px;text-align:center;
+  position:relative;overflow:hidden;
+}
+.hero::after{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='1'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events:none;
+}
+.hero h1{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.7rem,4vw,2.8rem);
+  font-weight:700;margin-bottom:10px;
+}
+.hero p{
+  max-width:640px;margin:0 auto 22px;
+  opacity:.88;font-size:.97rem;line-height:1.7;
+}
+.hero-tags{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+.hero-tag{
+  background:rgba(255,255,255,0.15);
+  border:1px solid rgba(255,255,255,0.25);
+  border-radius:99px;padding:5px 16px;
+  font-size:12.5px;font-weight:500;
+}
+
+/* ── LAYOUT ── */
+.page-wrap{max-width:1280px;margin:0 auto;padding:36px 32px 80px;}
+.section{display:none;}
+.section.active{display:block;}
+
+/* ── GRAPH SECTION ── */
+.graph-layout{
+  display:grid;
+  grid-template-columns:300px 1fr;
+  gap:24px;align-items:start;
+}
+@media(max-width:900px){.graph-layout{grid-template-columns:1fr;}}
+
+/* SIDEBAR */
+.sidebar{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:22px;
+  box-shadow:var(--shadow);
+  position:sticky;top:74px;
+}
+.sidebar h3{
+  font-family:'Playfair Display',serif;
+  font-size:1.05rem;color:var(--blue-dark);
+  margin-bottom:6px;
+}
+.sidebar .def{
+  font-size:13px;color:var(--slate);
+  border-left:3px solid var(--blue-light);
+  padding-left:10px;margin-bottom:18px;line-height:1.55;
+}
+.sidebar .where{
+  font-size:12.5px;color:var(--slate-light);
+  background:var(--blue-ghost);
+  border-radius:8px;padding:10px 12px;
+  margin-bottom:16px;line-height:1.5;
+}
+.sidebar .where strong{color:var(--blue-mid);font-size:12px;}
+
+.ex-label{
+  font-size:11px;font-weight:600;letter-spacing:1px;
+  text-transform:uppercase;color:var(--slate-light);
+  margin-bottom:8px;
+}
+.ex-btn{
+  display:block;width:100%;text-align:left;
+  background:var(--bg);border:1.5px solid var(--border);
+  border-radius:8px;padding:10px 13px;
+  font-family:'Source Sans 3',sans-serif;
+  font-size:13px;font-weight:500;color:var(--slate);
+  cursor:pointer;margin-bottom:7px;
+  transition:.18s;line-height:1.4;
+}
+.ex-btn:hover{border-color:var(--blue-light);color:var(--blue-mid);background:var(--blue-ghost);}
+.ex-btn.active{
+  border-color:var(--blue-mid);
+  background:var(--blue-ghost);
+  color:var(--blue-dark);font-weight:600;
+}
+.ex-btn .ex-icon{font-size:15px;margin-right:6px;}
+.ex-btn .ex-title{display:block;font-size:13px;font-weight:600;}
+.ex-btn .ex-sub{display:block;font-size:11.5px;color:var(--slate-light);margin-top:2px;}
+
+/* MAIN PANEL */
+.main-panel{display:flex;flex-direction:column;gap:20px;}
+
+.chart-card{
+  background:var(--white);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+  box-shadow:var(--shadow);
+}
+.card-header{
+  padding:18px 22px 14px;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(90deg,var(--blue-ghost),var(--white));
+}
+.card-meta{display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap;}
+.graph-type-badge{
+  font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;
+  background:var(--blue-mid);color:#fff;
+  border-radius:5px;padding:3px 9px;
+}
+.context-badge{
+  font-size:12px;color:var(--slate);
+  background:var(--bg);border:1px solid var(--border);
+  border-radius:5px;padding:3px 9px;
+}
+.card-title{
+  font-family:'Playfair Display',serif;
+  font-size:1.15rem;color:var(--blue-dark);
+  margin-bottom:4px;
+}
+.card-subtitle{font-size:13px;color:var(--slate-light);}
+.card-body{padding:20px 22px;}
+
+/* Chart container */
+.chart-container{
+  position:relative;
+  background:var(--bg);
+  border-radius:var(--radius);
+  padding:16px;
+  margin-bottom:18px;
+}
+.chart-container canvas{max-height:280px;}
+
+/* CONTEXT BOX */
+.context-block{
+  background:var(--blue-ghost);
+  border-left:4px solid var(--blue-mid);
+  border-radius:0 var(--radius) var(--radius) 0;
+  padding:13px 16px;
+  margin-bottom:14px;
+  font-size:13px;color:var(--slate);line-height:1.6;
+}
+.context-block strong{color:var(--blue-dark);}
+
+/* INTERPRETATION */
+.interp-block{
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow:hidden;margin-bottom:14px;
+}
+.interp-head{
+  background:var(--red-pale);
+  border-bottom:1px solid #f0c7c0;
+  padding:9px 16px;
+  font-size:12px;font-weight:700;
+  color:var(--red-dark);
+  letter-spacing:.5px;text-transform:uppercase;
+}
+.interp-body{padding:12px 16px;background:var(--white);}
+.interp-item{
+  display:flex;gap:10px;align-items:flex-start;
+  font-size:13px;color:var(--slate);
+  padding:5px 0;border-bottom:1px solid #f4f6fa;line-height:1.5;
+}
+.interp-item:last-child{border-bottom:none;}
+.interp-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--red-mid);flex-shrink:0;margin-top:6px;
+}
+
+/* GLOSSARY */
+.gloss-block{
+  background:#fffbf0;
+  border:1px solid #f0d9a0;
+  border-radius:var(--radius);
+  padding:13px 16px;
+  margin-bottom:14px;
+}
+.gloss-title{
+  font-size:11.5px;font-weight:700;color:var(--warn);
+  letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;
+}
+.gloss-item{font-size:12.5px;color:var(--slate);margin-bottom:5px;line-height:1.5;}
+.gloss-item strong{color:var(--text);}
+.gloss-item span{color:var(--slate-light);}
+
+/* DATA TABLE */
+.data-table-wrap{overflow-x:auto;margin-bottom:14px;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{
+  background:var(--blue-dark);color:#fff;
+  padding:8px 12px;text-align:left;
+  font-weight:600;font-size:11.5px;letter-spacing:.3px;
+}
+td{
+  padding:7px 12px;border-bottom:1px solid var(--border);
+  color:var(--slate);
+}
+tr:last-child td{font-weight:600;color:var(--blue-dark);background:var(--blue-ghost);}
+tr:hover td{background:var(--blue-ghost);}
+
+/* SECTION TITLE */
+.sec-title{
+  font-family:'Playfair Display',serif;
+  font-size:1.6rem;color:var(--blue-dark);
+  margin-bottom:6px;
+}
+.sec-desc{
+  font-size:14px;color:var(--slate);
+  max-width:720px;margin-bottom:28px;line-height:1.65;
+}
+.sec-desc a{color:var(--blue-mid);text-decoration:none;font-weight:600;}
+
+/* NAV WITHIN section */
+.graph-nav{
+  display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px;
+}
+.gnav-btn{
+  background:var(--white);border:1.5px solid var(--border);
+  border-radius:8px;padding:9px 18px;
+  font-family:'Source Sans 3',sans-serif;
+  font-size:13px;font-weight:500;color:var(--slate);
+  cursor:pointer;transition:.18s;
+  display:flex;align-items:center;gap:6px;
+}
+.gnav-btn:hover{border-color:var(--blue-light);color:var(--blue-mid);}
+.gnav-btn.active{
+  border-color:var(--blue-dark);
+  background:var(--blue-dark);color:#fff;
+}
+
+/* SUBSECTION */
+.sub-section{display:none;}
+.sub-section.active{display:block;}
+
+/* RESPONSIVE */
+@media(max-width:700px){
+  .page-wrap{padding:20px 14px 60px;}
+  .topbar{padding:0 14px;}
+  .hero{padding:36px 14px 30px;}
+  .sidebar{position:static;}
+}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.sub-section.active .chart-card{animation:fadeIn .28s ease;}
+.graph-layout{animation:fadeIn .22s ease;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">📈</div>
+      Estadística
+    </a>
+    <div class="nav-pills">
+      <button class="npill active" onclick="showPage('clasicos',this)">📊 Gráficos Clásicos</button>
+      <button class="npill" onclick="showPage('modernos',this)">✨ Gráficos Modernos</button>
+      <button class="npill" onclick="showPage('frecuencias',this)">📋 Tablas de Frecuencia</button>
+      <button class="npill" onclick="showPage('glosario',this)">📖 Glosario</button>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Representación de un Conjunto de Datos</h1>
+  <p>Aprende a visualizar, interpretar y comunicar datos estadísticos con ejemplos reales de tu entorno profesional. Cada gráfico incluye definición, aplicaciones y 3 ejemplos prácticos.</p>
+  <div class="hero-tags">
+    <span class="hero-tag">🔧 Control de Calidad</span>
+    <span class="hero-tag">🦺 Seguridad e Higiene Ocupacional</span>
+    <span class="hero-tag">PhD. Juan Carlos Acosta Jiménez</span>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PÁGINA 1: GRÁFICOS CLÁSICOS                -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section active" id="page-clasicos">
+  <p class="sec-title">Gráficos Clásicos</p>
+  <p class="sec-desc">Los gráficos clásicos son herramientas fundamentales del análisis estadístico. Su elección depende del <strong>tipo de variable</strong> (cualitativa o cuantitativa) y de la <strong>escala de medida</strong>. Selecciona el tipo de gráfico que deseas explorar:</p>
+
+  <div class="graph-nav" id="classicNav">
+    <button class="gnav-btn active" onclick="showGraph('clasicos','barras',this)">📊 Diagrama de Barras</button>
+    <button class="gnav-btn" onclick="showGraph('clasicos','circular',this)">🥧 Diagrama Circular</button>
+    <button class="gnav-btn" onclick="showGraph('clasicos','histograma',this)">📉 Histograma</button>
+    <button class="gnav-btn" onclick="showGraph('clasicos','poligono',this)">〰️ Polígono de Frecuencia</button>
+  </div>
+
+  <!-- ── BARRAS ── -->
+  <div class="sub-section active" id="g-clasicos-barras">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Diagrama de Barras</h3>
+        <div class="def">Gráfico que representa categorías mediante barras cuya altura o longitud es proporcional a la frecuencia (número de veces que aparece cada categoría).</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Para variables <strong>cualitativas</strong> (nominal u ordinal) o cuantitativas <strong>discretas</strong> con pocas categorías. Permite comparar grupos de forma clara y directa.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('barras',0,this)">
+          <span class="ex-icon">🚗</span>
+          <span class="ex-title">Defectos en Lavadero</span>
+          <span class="ex-sub">Control de Calidad</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('barras',1,this)">
+          <span class="ex-icon">🪚</span>
+          <span class="ex-title">Accidentes por Área</span>
+          <span class="ex-sub">Carpintería — HSSO</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('barras',2,this)">
+          <span class="ex-icon">✂️</span>
+          <span class="ex-title">Servicios de Peluquería</span>
+          <span class="ex-sub">Gestión de Riesgos</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-barras"></div>
+    </div>
+  </div>
+
+  <!-- ── CIRCULAR ── -->
+  <div class="sub-section" id="g-clasicos-circular">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Diagrama Circular</h3>
+        <div class="def">Gráfico en forma de círculo dividido en sectores. El ángulo de cada sector es proporcional al porcentaje que representa cada categoría del total.</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Para variables <strong>nominales</strong> con pocas categorías (máximo 6–7). Muestra la composición o distribución porcentual de un todo.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('circular',0,this)">
+          <span class="ex-icon">🐾</span>
+          <span class="ex-title">Composición Residuos</span>
+          <span class="ex-sub">Alimento para Animales</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('circular',1,this)">
+          <span class="ex-icon">🦺</span>
+          <span class="ex-title">Causas de Accidentes</span>
+          <span class="ex-sub">Seguridad Ocupacional</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('circular',2,this)">
+          <span class="ex-icon">🚗</span>
+          <span class="ex-title">Tipo de Vehículos</span>
+          <span class="ex-sub">Lavadero de Autos</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-circular"></div>
+    </div>
+  </div>
+
+  <!-- ── HISTOGRAMA ── -->
+  <div class="sub-section" id="g-clasicos-histograma">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Histograma</h3>
+        <div class="def">Gráfico de barras especial para variables <em>continuas</em>, donde los datos se agrupan en intervalos llamados <strong>clases</strong>. Las barras no tienen espacio entre ellas porque representan un rango continuo de valores.</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Para variables <strong>cuantitativas continuas</strong> (peso, tiempo, temperatura, etc.). Permite ver la <strong>forma de la distribución</strong>, detectar simetría o asimetría.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('histograma',0,this)">
+          <span class="ex-icon">🐾</span>
+          <span class="ex-title">Peso Alimento Animal</span>
+          <span class="ex-sub">Control de Calidad — Producto</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('histograma',1,this)">
+          <span class="ex-icon">⏱️</span>
+          <span class="ex-title">Tiempo de Lavado</span>
+          <span class="ex-sub">Lavadero de Autos</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('histograma',2,this)">
+          <span class="ex-icon">🌡️</span>
+          <span class="ex-title">Temperatura en Planta</span>
+          <span class="ex-sub">Higiene Ocupacional</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-histograma"></div>
+    </div>
+  </div>
+
+  <!-- ── POLÍGONO ── -->
+  <div class="sub-section" id="g-clasicos-poligono">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Polígono de Frecuencia</h3>
+        <div class="def">Variante del histograma que une con una línea los puntos medios de cada intervalo. Permite visualizar tendencias y comparar dos o más distribuciones en un mismo gráfico.</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Cuando se quieren <strong>comparar dos o más grupos</strong> sobre la misma variable continua. Es más legible que superponer histogramas.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('poligono',0,this)">
+          <span class="ex-icon">🚗</span>
+          <span class="ex-title">Tiempo Servicio — 2 Sedes</span>
+          <span class="ex-sub">Lavadero de Autos</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('poligono',1,this)">
+          <span class="ex-icon">🪚</span>
+          <span class="ex-title">Ruido — 2 Turnos</span>
+          <span class="ex-sub">Carpintería — HSSO</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('poligono',2,this)">
+          <span class="ex-icon">🐾</span>
+          <span class="ex-title">Peso — 2 Lotes</span>
+          <span class="ex-sub">Alimento Animal — Control</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-poligono"></div>
+    </div>
+  </div>
+</div><!-- /clasicos -->
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PÁGINA 2: GRÁFICOS MODERNOS                -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="page-modernos">
+  <p class="sec-title">Gráficos Modernos</p>
+  <p class="sec-desc">Los gráficos modernos permiten comunicar información más compleja: distribuciones completas, relaciones entre variables, evolución temporal y comparaciones multidimensionales. Son esenciales en software de calidad y reportes de HSSO.</p>
+
+  <div class="graph-nav" id="modernNav">
+    <button class="gnav-btn active" onclick="showGraph('modernos','boxplot',this)">📦 Boxplot</button>
+    <button class="gnav-btn" onclick="showGraph('modernos','dispersion',this)">⬤ Dispersión</button>
+    <button class="gnav-btn" onclick="showGraph('modernos','control',this)">📈 Gráfico de Control</button>
+    <button class="gnav-btn" onclick="showGraph('modernos','radar',this)">🕸️ Radar</button>
+    <button class="gnav-btn" onclick="showGraph('modernos','apilada',this)">📊 Barras Apiladas</button>
+  </div>
+
+  <!-- BOXPLOT -->
+  <div class="sub-section active" id="g-modernos-boxplot">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Caja y Bigotes (Boxplot)</h3>
+        <div class="def">Gráfico que resume 5 valores clave de una distribución: mínimo, primer cuartil (Q1), mediana (Q2), tercer cuartil (Q3) y máximo. Además muestra los valores atípicos (<strong>outliers</strong>).</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Para comparar la <strong>distribución y dispersión</strong> de datos entre dos o más grupos. Muy usado en control de calidad y análisis de procesos.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('boxplot',0,this)">
+          <span class="ex-icon">🪚</span>
+          <span class="ex-title">Horas Caídas — 3 Líneas</span>
+          <span class="ex-sub">Carpintería Industrial</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('boxplot',1,this)">
+          <span class="ex-icon">🚗</span>
+          <span class="ex-title">Tiempo de Lavado — 3 Sedes</span>
+          <span class="ex-sub">Lavadero de Autos</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('boxplot',2,this)">
+          <span class="ex-icon">🐾</span>
+          <span class="ex-title">Peso por Turno — 3 Turnos</span>
+          <span class="ex-sub">Alimento Animal</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-boxplot"></div>
+    </div>
+  </div>
+
+  <!-- DISPERSIÓN -->
+  <div class="sub-section" id="g-modernos-dispersion">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Diagrama de Dispersión</h3>
+        <div class="def">Gráfico que muestra la relación entre dos variables cuantitativas. Cada punto representa un par de valores (X, Y). Permite identificar si existe <strong>correlación</strong> entre las variables.</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Para estudiar si una variable <strong>influye</strong> sobre otra. Por ejemplo: ¿A mayor exposición al ruido, mayor pérdida auditiva?
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('dispersion',0,this)">
+          <span class="ex-icon">✂️</span>
+          <span class="ex-title">Exposición Química vs Síntomas</span>
+          <span class="ex-sub">Peluquería — HSSO</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('dispersion',1,this)">
+          <span class="ex-icon">🚗</span>
+          <span class="ex-title">Velocidad vs Consumo Agua</span>
+          <span class="ex-sub">Lavadero — Calidad</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('dispersion',2,this)">
+          <span class="ex-icon">🪚</span>
+          <span class="ex-title">Antigüedad Máquina vs Fallos</span>
+          <span class="ex-sub">Carpintería — Mantenimiento</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-dispersion"></div>
+    </div>
+  </div>
+
+  <!-- CONTROL -->
+  <div class="sub-section" id="g-modernos-control">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Gráfico de Control</h3>
+        <div class="def">Gráfico de líneas con <strong>límites de control</strong> estadísticos (LCS y LCI) y una línea central (LC). Permite monitorear si un proceso está bajo control o presenta variaciones anormales.</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          En <strong>control estadístico de procesos (SPC)</strong>. Se revisa periódicamente para detectar puntos fuera de control antes de que se produzcan defectos.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('control',0,this)">
+          <span class="ex-icon">🐾</span>
+          <span class="ex-title">pH del Alimento Animal</span>
+          <span class="ex-sub">AgroResiduos — Calidad</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('control',1,this)">
+          <span class="ex-icon">🚗</span>
+          <span class="ex-title">Consumo de Agua (L)</span>
+          <span class="ex-sub">Lavadero — Sostenibilidad</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('control',2,this)">
+          <span class="ex-icon">🌡️</span>
+          <span class="ex-title">Temperatura de Proceso</span>
+          <span class="ex-sub">Planta — Higiene Ocupacional</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-control"></div>
+    </div>
+  </div>
+
+  <!-- RADAR -->
+  <div class="sub-section" id="g-modernos-radar">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Gráfico de Radar</h3>
+        <div class="def">Gráfico multidimensional con ejes radiales. Cada eje representa una variable o criterio, y los valores forman un polígono. Cuanto más grande el área, mejor (o peor, según el criterio) el desempeño.</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Para <strong>comparar perfiles</strong> de dos o más grupos en múltiples dimensiones. Muy útil en auditorías, matrices de riesgo y evaluaciones de proceso.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('radar',0,this)">
+          <span class="ex-icon">🏭</span>
+          <span class="ex-title">Riesgos — Dos Áreas</span>
+          <span class="ex-sub">HSSO — Planta Industrial</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('radar',1,this)">
+          <span class="ex-icon">🪚</span>
+          <span class="ex-title">Desempeño — 2 Proveedores</span>
+          <span class="ex-sub">Control de Calidad</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('radar',2,this)">
+          <span class="ex-icon">🐾</span>
+          <span class="ex-title">Calidad Producto — 2 Lotes</span>
+          <span class="ex-sub">AgroResiduos — Control</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-radar"></div>
+    </div>
+  </div>
+
+  <!-- APILADA -->
+  <div class="sub-section" id="g-modernos-apilada">
+    <div class="graph-layout">
+      <div class="sidebar">
+        <h3>Barras Apiladas</h3>
+        <div class="def">Versión del diagrama de barras donde cada barra se divide en segmentos de colores que representan subgrupos. Muestra tanto el <strong>total</strong> como la <strong>composición interna</strong> de cada categoría.</div>
+        <div class="where">
+          <strong>🎯 ¿Cuándo usarlo?</strong><br>
+          Cuando interesa ver la contribución de cada subgrupo al total a lo largo de categorías o periodos de tiempo. Útil en reportes de incidentes.
+        </div>
+        <div class="ex-label">Selecciona un ejemplo</div>
+        <button class="ex-btn active" onclick="switchExample('apilada',0,this)">
+          <span class="ex-icon">🦺</span>
+          <span class="ex-title">Incidentes por Semana</span>
+          <span class="ex-sub">Construcción — HSSO</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('apilada',1,this)">
+          <span class="ex-icon">🐾</span>
+          <span class="ex-title">Producción por Turno</span>
+          <span class="ex-sub">AgroResiduos — Planta</span>
+        </button>
+        <button class="ex-btn" onclick="switchExample('apilada',2,this)">
+          <span class="ex-icon">🚗</span>
+          <span class="ex-title">Defectos por Tipo de Auto</span>
+          <span class="ex-sub">Lavadero — Calidad</span>
+        </button>
+      </div>
+      <div class="main-panel" id="panel-apilada"></div>
+    </div>
+  </div>
+</div><!-- /modernos -->
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PÁGINA 3: TABLAS DE FRECUENCIA             -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="page-frecuencias">
+  <p class="sec-title">Tablas de Frecuencia</p>
+  <p class="sec-desc">Las tablas de frecuencia organizan los datos crudos en un formato resumido. Son el paso previo a cualquier gráfico estadístico. Existen dos tipos: para datos no agrupados (variables discretas) y para datos agrupados en intervalos (variables continuas).</p>
+
+  <div class="graph-nav" id="freqNav">
+    <button class="gnav-btn active" onclick="showGraph('frecuencias','noagrupada',this)">📋 Datos No Agrupados</button>
+    <button class="gnav-btn" onclick="showGraph('frecuencias','agrupada',this)">📋 Datos Agrupados</button>
+    <button class="gnav-btn" onclick="showGraph('frecuencias','bivariada',this)">📋 Tabla Bivariada</button>
+  </div>
+
+  <div class="sub-section active" id="g-frecuencias-noagrupada">
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-meta">
+          <span class="graph-type-badge">No Agrupada</span>
+          <span class="context-badge">🚗 Lavadero "Súper Clean" · n = 50 vehículos</span>
+        </div>
+        <div class="card-title">Número de Defectos por Vehículo</div>
+        <div class="card-subtitle">Variable cuantitativa discreta — valores individuales sin agrupar</div>
+      </div>
+      <div class="card-body">
+        <div class="context-block">
+          <strong>Situación:</strong> En el lavadero "Súper Clean" se inspeccionaron 50 vehículos al finalizar el servicio. A cada vehículo se le contó el número de defectos encontrados (manchas, rayones, vidrios sucios, etc.). Como el número de defectos posibles es pequeño (0 a 4), se usa una tabla no agrupada.
+        </div>
+        <div class="data-table-wrap">
+          <table>
+            <tr><th>xᵢ (Nº defectos)</th><th>fᵢ (Frec. Absoluta)</th><th>frᵢ (Frec. Relativa)</th><th>frᵢ (%)</th><th>Fᵢ (Frec. Acum.)</th><th>Frᵢ (Frec. Rel. Acum.)</th></tr>
+            <tr><td>0</td><td>12</td><td>0.24</td><td>24%</td><td>12</td><td>0.24</td></tr>
+            <tr><td>1</td><td>18</td><td>0.36</td><td>36%</td><td>30</td><td>0.60</td></tr>
+            <tr><td>2</td><td>11</td><td>0.22</td><td>22%</td><td>41</td><td>0.82</td></tr>
+            <tr><td>3</td><td>7</td><td>0.14</td><td>14%</td><td>48</td><td>0.96</td></tr>
+            <tr><td>4</td><td>2</td><td>0.04</td><td>4%</td><td>50</td><td>1.00</td></tr>
+            <tr><td>Total</td><td>50</td><td>1.00</td><td>100%</td><td>—</td><td>—</td></tr>
+          </table>
+        </div>
+        <div class="interp-block">
+          <div class="interp-head">📖 Cómo leer esta tabla</div>
+          <div class="interp-body">
+            <div class="interp-item"><div class="interp-dot"></div><div>La <strong>fᵢ = 18</strong> para 1 defecto significa que 18 vehículos presentaron exactamente 1 defecto. Es la clase con mayor frecuencia (<strong>moda</strong>).</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div>La <strong>frᵢ = 0.36</strong> para 1 defecto indica que el 36% de los vehículos tiene 1 defecto.</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div>La <strong>Fᵢ = 41</strong> para 2 defectos significa que 41 vehículos tienen 2 defectos <em>o menos</em>.</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div>La <strong>Frᵢ = 0.82</strong> para 2 defectos indica que el 82% de los vehículos tiene máximo 2 defectos → proceso aceptable, pero mejorable.</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div>Solo el 4% presenta 4 defectos → casos extremos que requieren revisión del protocolo de lavado.</div></div>
+          </div>
+        </div>
+        <div class="chart-container"><canvas id="freqNoAgrupada" style="max-height:220px;"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub-section" id="g-frecuencias-agrupada">
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-meta">
+          <span class="graph-type-badge">Agrupada</span>
+          <span class="context-badge">🐾 AgroResiduos S.A. · n = 40 pedidos</span>
+        </div>
+        <div class="card-title">Tiempo de Entrega de Pedidos (días)</div>
+        <div class="card-subtitle">Variable cuantitativa continua — Regla de Sturges: k = 1 + 3.32·log₁₀(40) ≈ 6 clases · Rango = 12 · Amplitud Δx = 2</div>
+      </div>
+      <div class="card-body">
+        <div class="context-block">
+          <strong>Situación:</strong> La empresa AgroResiduos S.A. registró los tiempos de entrega (en días) de sus últimos 40 pedidos de materia prima para alimento animal. Como la variable es continua y hay muchos valores posibles, se agrupan en intervalos usando la Regla de Sturges.
+        </div>
+        <div class="gloss-block">
+          <div class="gloss-title">📚 Términos clave</div>
+          <div class="gloss-item"><strong>Regla de Sturges:</strong> <span>Fórmula k = 1 + 3.32·log₁₀(n) para determinar el número óptimo de intervalos. Para n=40 → k ≈ 6.</span></div>
+          <div class="gloss-item"><strong>Amplitud (Δx):</strong> <span>Tamaño de cada intervalo = Rango / k = 12 / 6 = 2 días.</span></div>
+          <div class="gloss-item"><strong>Rango:</strong> <span>Diferencia entre el valor máximo y mínimo de los datos. Mide la extensión total de los datos.</span></div>
+        </div>
+        <div class="data-table-wrap">
+          <table>
+            <tr><th>i</th><th>Intervalo [Lᵢ, Lₛ)</th><th>fᵢ</th><th>frᵢ (%)</th><th>Fᵢ</th><th>Frᵢ (%)</th></tr>
+            <tr><td>1</td><td>[2, 4)</td><td>3</td><td>7.5%</td><td>3</td><td>7.5%</td></tr>
+            <tr><td>2</td><td>[4, 6)</td><td>8</td><td>20.0%</td><td>11</td><td>27.5%</td></tr>
+            <tr><td>3</td><td>[6, 8)</td><td>14</td><td>35.0%</td><td>25</td><td>62.5%</td></tr>
+            <tr><td>4</td><td>[8, 10)</td><td>9</td><td>22.5%</td><td>34</td><td>85.0%</td></tr>
+            <tr><td>5</td><td>[10, 12)</td><td>4</td><td>10.0%</td><td>38</td><td>95.0%</td></tr>
+            <tr><td>6</td><td>[12, 14)</td><td>2</td><td>5.0%</td><td>40</td><td>100.0%</td></tr>
+            <tr><td>—</td><td>Total</td><td>40</td><td>100%</td><td>—</td><td>—</td></tr>
+          </table>
+        </div>
+        <div class="interp-block">
+          <div class="interp-head">📖 Interpretaciones</div>
+          <div class="interp-body">
+            <div class="interp-item"><div class="interp-dot"></div><div>La <strong>clase modal</strong> es [6, 8) con 14 pedidos (35%) — la mayoría de pedidos llega entre 6 y 8 días.</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div>El 62.5% de los pedidos llega en <strong>8 días o menos</strong> (Frᵢ del intervalo [6,8) = 0.625).</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div>Solo el 5% tarda más de 12 días — identificar esos proveedores para tomar acciones correctivas.</div></div>
+          </div>
+        </div>
+        <div class="chart-container"><canvas id="freqAgrupada" style="max-height:220px;"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub-section" id="g-frecuencias-bivariada">
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-meta">
+          <span class="graph-type-badge">Bivariada</span>
+          <span class="context-badge">🦺 Empresa de Construcción · n = 100 personas</span>
+        </div>
+        <div class="card-title">Tabla de Contingencia: Área de Trabajo × Tipo de Accidente</div>
+        <div class="card-subtitle">Dos variables cualitativas cruzadas en una sola tabla</div>
+      </div>
+      <div class="card-body">
+        <div class="context-block">
+          <strong>Situación:</strong> En una empresa de construcción se registraron 100 accidentes laborales durante el año. Se cruzan dos variables: el <em>área de trabajo</em> (Obra Civil, Acabados, Instalaciones) y el <em>tipo de accidente</em> (Caída, Golpe, Corte, Quemadura).
+        </div>
+        <div class="data-table-wrap">
+          <table>
+            <tr><th>Área \ Accidente</th><th>Caída</th><th>Golpe</th><th>Corte</th><th>Quemadura</th><th>Total por Área</th></tr>
+            <tr><td>Obra Civil</td><td>18</td><td>12</td><td>6</td><td>4</td><td>40</td></tr>
+            <tr><td>Acabados</td><td>8</td><td>14</td><td>10</td><td>3</td><td>35</td></tr>
+            <tr><td>Instalaciones</td><td>5</td><td>8</td><td>7</td><td>5</td><td>25</td></tr>
+            <tr><td>Total por Tipo</td><td>31</td><td>34</td><td>23</td><td>12</td><td>100</td></tr>
+          </table>
+        </div>
+        <div class="interp-block">
+          <div class="interp-head">📖 Cómo responder preguntas con esta tabla</div>
+          <div class="interp-body">
+            <div class="interp-item"><div class="interp-dot"></div><div><strong>¿Qué % del total son caídas?</strong> → 31/100 = 31%. El tipo de accidente más frecuente.</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div><strong>¿Qué % de los accidentes en Obra Civil son caídas?</strong> → 18/40 = 45%. Indica que las caídas son el riesgo prioritario en esa área.</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div><strong>Hay 14 golpes en Acabados</strong> → requiere revisión del uso de EPP para la cabeza (cascos).</div></div>
+            <div class="interp-item"><div class="interp-dot"></div><div>Las <strong>quemaduras en Instalaciones</strong> (5/25 = 20%) sugieren exposición a riesgo eléctrico o térmico — prioridad de intervención.</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- PÁGINA 4: GLOSARIO                         -->
+<!-- ═══════════════════════════════════════════ -->
+<div class="section" id="page-glosario">
+  <p class="sec-title">Glosario de Términos</p>
+  <p class="sec-desc">Aquí encontrarás definiciones claras y sencillas de los términos técnicos usados en estadística descriptiva. Cuando veas un término resaltado en las otras secciones, puedes consultarlo aquí.</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;">
+    <div class="chart-card" style="padding:0;">
+      <div style="background:var(--blue-dark);padding:14px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+        <div style="color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;">Distribución y Forma</div>
+      </div>
+      <div style="padding:18px 20px;">
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Sesgo (Asimetría):</strong><br><span>Indica si los datos se "inclinan" hacia un lado. Si la cola es más larga a la derecha se llama sesgo positivo (o cola derecha). Si la cola es más larga a la izquierda, sesgo negativo (o cola izquierda). Una distribución sin sesgo es <em>simétrica</em>.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Distribución Bimodal:</strong><br><span>Distribución que tiene dos "picos" o modas. Puede indicar que existen dos grupos mezclados en los datos (ej: dos turnos con comportamientos distintos).</span></div>
+        <div class="gloss-item"><strong>Distribución Simétrica:</strong><br><span>Cuando los datos se distribuyen de forma equilibrada alrededor del centro. Media ≈ Mediana ≈ Moda.</span></div>
+      </div>
+    </div>
+    <div class="chart-card" style="padding:0;">
+      <div style="background:var(--red-dark);padding:14px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+        <div style="color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;">Medidas de Posición</div>
+      </div>
+      <div style="padding:18px 20px;">
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Mediana (Me):</strong><br><span>Valor que divide los datos ordenados en dos mitades iguales. El 50% de los datos está por debajo y el 50% por encima. No se ve afectada por valores extremos.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Moda (M₀):</strong><br><span>Valor o categoría que aparece con mayor frecuencia en el conjunto de datos. Puede haber una moda (unimodal), dos (bimodal) o ninguna.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Cuartiles (Q1, Q2, Q3):</strong><br><span>Dividen los datos en 4 partes iguales. Q1 = percentil 25, Q2 = mediana (percentil 50), Q3 = percentil 75.</span></div>
+        <div class="gloss-item"><strong>Percentil:</strong><br><span>El percentil P indica el valor por debajo del cual se encuentra el P% de los datos. El P75 significa que el 75% de los datos está por debajo de ese valor.</span></div>
+      </div>
+    </div>
+    <div class="chart-card" style="padding:0;">
+      <div style="background:var(--blue-mid);padding:14px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+        <div style="color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;">Medidas de Dispersión</div>
+      </div>
+      <div style="padding:18px 20px;">
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Rango (R):</strong><br><span>Diferencia entre el valor máximo y mínimo: R = X_máx − X_mín. Es la medida de dispersión más simple, pero muy sensible a valores extremos.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Rango Intercuartílico (RI):</strong><br><span>RI = Q3 − Q1. Mide la dispersión del 50% central de los datos. Es robusto frente a valores atípicos y es la base del boxplot.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Desviación Estándar (s):</strong><br><span>Promedio de qué tan lejos están los datos de la media. Un valor alto indica alta variabilidad; un valor bajo indica datos concentrados.</span></div>
+        <div class="gloss-item"><strong>Variabilidad:</strong><br><span>Qué tan dispersos o separados están los datos entre sí. Alta variabilidad = datos muy dispersos. Baja variabilidad = datos muy concentrados alrededor del centro.</span></div>
+      </div>
+    </div>
+    <div class="chart-card" style="padding:0;">
+      <div style="background:var(--success);padding:14px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+        <div style="color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;">Términos del Boxplot</div>
+      </div>
+      <div style="padding:18px 20px;">
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Outlier (Valor Atípico):</strong><br><span>Dato que se aleja mucho del resto. <em>Moderado:</em> fuera del intervalo [Q1−1.5·RI, Q3+1.5·RI]. <em>Extremo:</em> fuera de [Q1−3·RI, Q3+3·RI]. Puede ser un error de medición o un caso real inusual.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Bigotes:</strong><br><span>Las líneas que se extienden desde la caja hasta el valor mínimo y máximo (excluyendo outliers). Mientras más largos, más dispersos son los datos extremos.</span></div>
+        <div class="gloss-item"><strong>IQR (Rango Intercuartílico):</strong><br><span>El ancho de la caja del boxplot (Q3 − Q1). Representa dónde se concentra el 50% central de los datos.</span></div>
+      </div>
+    </div>
+    <div class="chart-card" style="padding:0;">
+      <div style="background:var(--warn);padding:14px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+        <div style="color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;">Control de Procesos</div>
+      </div>
+      <div style="padding:18px 20px;">
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>LCS (Límite de Control Superior):</strong><br><span>Valor máximo aceptable para que el proceso se considere "bajo control". Si un punto supera este límite, hay una señal de alarma.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>LCI (Límite de Control Inferior):</strong><br><span>Valor mínimo aceptable. Puntos por debajo indican que el proceso está funcionando inusualmente bien, o que hay un error de medición.</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Proceso Bajo Control:</strong><br><span>Cuando todos los puntos están dentro de los límites LCI y LCS y no muestran patrones sistemáticos (rachas, tendencias).</span></div>
+        <div class="gloss-item"><strong>Correlación:</strong><br><span>Relación estadística entre dos variables. <em>Positiva:</em> cuando X sube, Y sube. <em>Negativa:</em> cuando X sube, Y baja. <em>Nula:</em> no hay relación aparente.</span></div>
+      </div>
+    </div>
+    <div class="chart-card" style="padding:0;">
+      <div style="background:var(--slate);padding:14px 20px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;">
+        <div style="color:#fff;font-family:'Playfair Display',serif;font-size:1rem;font-weight:600;">Frecuencias</div>
+      </div>
+      <div style="padding:18px 20px;">
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Frecuencia Absoluta (fᵢ):</strong><br><span>Número de veces que aparece una categoría o clase en el conjunto de datos. La suma de todas las fᵢ es igual a n (total de datos).</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Frecuencia Relativa (frᵢ):</strong><br><span>Proporción de cada clase respecto al total: frᵢ = fᵢ/n. Siempre está entre 0 y 1, y la suma de todas es 1 (o 100%).</span></div>
+        <div class="gloss-item" style="padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"><strong>Frecuencia Acumulada (Fᵢ):</strong><br><span>Suma de todas las frecuencias absolutas hasta la clase i. Responde "¿cuántos datos tienen un valor menor o igual a este?"</span></div>
+        <div class="gloss-item"><strong>Clase Modal:</strong><br><span>La clase o categoría con la mayor frecuencia absoluta. El histograma o diagrama de barras la identifica como la barra más alta.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page-wrap -->
+
+<script>
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+function showPage(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.npill').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showGraph(page, graph, btn) {
+  const prefix = 'g-' + page + '-';
+  document.querySelectorAll(`[id^="${prefix}"]`).forEach(s => s.classList.remove('active'));
+  document.getElementById(prefix + graph).classList.add('active');
+  btn.closest('.graph-nav').querySelectorAll('.gnav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function switchExample(type, idx, btn) {
+  btn.closest('.sidebar').querySelectorAll('.ex-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderExample(type, idx);
+}
+
+// ══════════════════════════════════════
+// CHART.JS DEFAULTS
+// ══════════════════════════════════════
+Chart.defaults.color = '#4a5568';
+Chart.defaults.font.family = "'Source Sans 3', sans-serif";
+Chart.defaults.font.size = 12;
+
+const BLUE  = { s: 'rgba(32,85,164,1)',  f: 'rgba(32,85,164,0.82)', p: 'rgba(32,85,164,0.15)' };
+const RED   = { s: 'rgba(192,57,43,1)',  f: 'rgba(192,57,43,0.82)', p: 'rgba(192,57,43,0.12)' };
+const TEAL  = { s: 'rgba(14,116,144,1)', f: 'rgba(14,116,144,0.8)', p: 'rgba(14,116,144,0.12)' };
+const AMBER = { s: 'rgba(180,83,9,1)',   f: 'rgba(180,83,9,0.8)',   p: 'rgba(180,83,9,0.12)' };
+const GREEN = { s: 'rgba(46,125,84,1)',  f: 'rgba(46,125,84,0.8)',  p: 'rgba(46,125,84,0.12)' };
+const SLATE = { s: 'rgba(74,85,104,1)',  f: 'rgba(74,85,104,0.7)',  p: 'rgba(74,85,104,0.1)' };
+
+const PALETTE = [BLUE.f, RED.f, TEAL.f, AMBER.f, GREEN.f, SLATE.f,
+  'rgba(120,53,15,0.8)', 'rgba(5,150,105,0.8)'];
+
+const grid = { color: 'rgba(221,227,236,0.8)', drawBorder: false };
+
+const datalabelPlugin = {
+  id: 'datalabels',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach((ds, di) => {
+      const meta = chart.getDatasetMeta(di);
+      if (meta.hidden) return;
+      meta.data.forEach((el, i) => {
+        const val = ds.data[i];
+        if (val === null || val === undefined || typeof val === 'object') return;
+        ctx.save();
+        ctx.fillStyle = '#1a202c';
+        ctx.font = '600 11px "Source Sans 3", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const { x, y } = el.tooltipPosition();
+        ctx.fillText(val, x, y - 4);
+        ctx.restore();
+      });
+    });
+  }
+};
+
+function destroyChart(id) {
+  const existing = Chart.getChart(id);
+  if (existing) existing.destroy();
+}
+
+// ══════════════════════════════════════
+// PANEL BUILDERS
+// ══════════════════════════════════════
+
+const chartInstances = {};
+
+function buildPanel(panelId, html) {
+  document.getElementById(panelId).innerHTML = html;
+}
+
+function cardHTML(badgeText, contextText, title, subtitle, canvasId, contextMsg, interpItems, glossItems) {
+  const glossHTML = glossItems && glossItems.length ? `
+    <div class="gloss-block">
+      <div class="gloss-title">📚 Términos en este gráfico</div>
+      ${glossItems.map(g=>`<div class="gloss-item"><strong>${g[0]}:</strong> <span>${g[1]}</span></div>`).join('')}
+    </div>` : '';
+  return `
+  <div class="chart-card">
+    <div class="card-header">
+      <div class="card-meta">
+        <span class="graph-type-badge">${badgeText}</span>
+        <span class="context-badge">${contextText}</span>
+      </div>
+      <div class="card-title">${title}</div>
+      <div class="card-subtitle">${subtitle}</div>
+    </div>
+    <div class="card-body">
+      <div class="context-block">${contextMsg}</div>
+      ${glossHTML}
+      <div class="chart-container"><canvas id="${canvasId}"></canvas></div>
+      <div class="interp-block">
+        <div class="interp-head">📖 Interpretación</div>
+        <div class="interp-body">
+          ${interpItems.map(it=>`<div class="interp-item"><div class="interp-dot"></div><div>${it}</div></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══════════════════════════════════════
+// EXAMPLES DATA & RENDERING
+// ══════════════════════════════════════
+
+const examples = {
+
+  barras: [
+    {
+      badge:'Barras — Control de Calidad', context:'🚗 Lavadero "El Brillo" · 120 vehículos inspeccionados',
+      title:'Tipos de Defectos en el Servicio de Lavado',
+      subtitle:'Variable: Tipo de defecto (cualitativa nominal) · Eje X: Categoría · Eje Y: Frecuencia absoluta',
+      ctx:'<strong>Situación:</strong> El jefe de calidad del lavadero "El Brillo" inspeccionó 120 vehículos después del servicio y registró el principal defecto encontrado en cada uno. La variable "tipo de defecto" es <strong>cualitativa nominal</strong>, por lo que se usa un diagrama de barras.',
+      gloss:[['Moda','La categoría que aparece más veces. Aquí, "Manchado de pintura" con 34 casos.'],['Variable nominal','Categoría sin orden natural (no se puede decir que un defecto es "mayor" que otro).']],
+      tableData:{
+        headers:['Tipo de defecto','Frec. Absoluta (fᵢ)','Frec. Relativa (frᵢ)','frᵢ (%)'],
+        rows:[
+          ['Manchado pintura',34,'0.283','28.3%'],
+          ['Rayones',24,'0.200','20.0%'],
+          ['Residuo jabón',22,'0.183','18.3%'],
+          ['Vidrios sucios',18,'0.150','15.0%'],
+          ['Tapicería húmeda',14,'0.117','11.7%'],
+          ['Sin enjuague',8,'0.067','6.7%'],
+        ],
+        footer:['Total','120','1.000','100%'],
+      },
+      labels:['Manchado\npintura','Rayones','Residuo\njabón','Vidrios\nsucios','Tapicería\nhúmeda','Sin\nenjuague'],
+      data:[34,24,22,18,14,8],
+      color: BLUE,
+      interp:[
+        'El <strong>defecto más frecuente</strong> es "Manchado de pintura" (34 casos, 28.3% del total) → es la moda. Se debe revisar la etapa de encerado y secado.',
+        'Los <strong>rayones y residuos de jabón</strong> suman 46 casos (38.3%) → dos defectos de proceso que sugieren problemas con los materiales de limpieza usados.',
+        '"Vidrios sucios" con 18 casos (15%) → revisar el protocolo de limpieza de vidrios (uso de limpiaparabrisas o paños adecuados).',
+        'El defecto menos frecuente es "Sin enjuague" (8 casos, 6.7%) → aunque pocas, estas fallas son graves porque dejan residuos químicos sobre la pintura.',
+      ]
+    },
+    {
+      badge:'Barras Horizontales — HSSO', context:'🪚 Muebles Artesanos S.A.S · 62 accidentes en el año',
+      title:'Número de Accidentes por Área en Carpintería',
+      subtitle:'Variable: Área de trabajo (cualitativa ordinal) · Barras horizontales para facilitar lectura de etiquetas',
+      ctx:'<strong>Situación:</strong> El coordinador de seguridad registró los 62 accidentes laborales ocurridos durante el año en una carpintería industrial, clasificados por el área donde ocurrieron. Se usa un <strong>gráfico de barras horizontal</strong> porque los nombres de las áreas son largos.',
+      gloss:[['Variable ordinal','Categoría con un orden implícito, aunque aquí las áreas no tienen jerarquía inherente.'],['Prioridad de intervención','El área con mayor frecuencia de accidentes debe recibir atención inmediata en materia de seguridad.']],
+      tableData:{
+        headers:['Área de trabajo','Accidentes (fᵢ)','frᵢ (%)','Fᵢ (acum.)'],
+        rows:[
+          ['Sierra Circular',22,'35.5%',22],
+          ['Cepilladora',14,'22.6%',36],
+          ['Torno',10,'16.1%',46],
+          ['Lijadora',7,'11.3%',53],
+          ['Ensamblado',6,'9.7%',59],
+          ['Acabados',3,'4.8%',62],
+        ],
+        footer:['Total','62','100%','—'],
+      },
+      labels:['Sierra Circular','Cepilladora','Torno','Lijadora','Ensamblado','Acabados'],
+      data:[22,14,10,7,6,3],
+      color: RED,
+      horizontal: true,
+      interp:[
+        'La <strong>sierra circular</strong> concentra 22 accidentes (35.5% del total) → es el área de <strong>mayor riesgo</strong>. Prioridad urgente: señalización, guardas de seguridad y capacitación.',
+        'Sierra circular + cepilladora suman <strong>36 accidentes (58.1%)</strong> → más de la mitad de los accidentes ocurren en máquinas de corte. Se requiere revisión del programa de seguridad.',
+        'El <strong>área de acabados</strong> tiene solo 3 accidentes (4.8%) → el menor índice de siniestralidad. Puede ser un área modelo para compartir buenas prácticas.',
+        'El torno con 10 accidentes (16.1%) sugiere la necesidad de verificar los dispositivos de fijación de piezas y el estado de las herramientas de corte.',
+      ]
+    },
+    {
+      badge:'Barras — Gestión de Riesgos', context:'✂️ Peluquería "Estilo Pro" · 85 servicios/semana',
+      title:'Servicios más Solicitados en la Peluquería',
+      subtitle:'Variable: Tipo de servicio (cualitativa nominal) · Permite identificar exposición química por tipo de servicio',
+      ctx:'<strong>Situación:</strong> El responsable de seguridad de la peluquería "Estilo Pro" quiere identificar qué servicios generan mayor riesgo de exposición química para los trabajadores. Para ello, primero cuantifica cuántos servicios de cada tipo se prestan por semana (n = 85).',
+      gloss:[['Exposición química','Contacto con sustancias químicas (tintes, decolorantes, permanentes). Mayor frecuencia de servicio = mayor tiempo de exposición acumulada.'],['EPP','Equipo de Protección Personal: guantes, mascarilla, delantal, etc.']],
+      tableData:{
+        headers:['Tipo de servicio','fᵢ','frᵢ (%)','Riesgo químico'],
+        rows:[
+          ['Corte de cabello',30,'35.3%','Bajo'],
+          ['Tinte / Coloración',20,'23.5%','Alto'],
+          ['Peinado',15,'17.6%','Ninguno'],
+          ['Tratamiento capilar',12,'14.1%','Medio-Alto'],
+          ['Depilación',5,'5.9%','Medio'],
+          ['Otros',3,'3.5%','Variable'],
+        ],
+        footer:['Total','85','100%','—'],
+      },
+      labels:['Corte\ncabello','Tinte /\nColoración','Peinado','Tratamiento\ncapilar','Depilación','Otros'],
+      data:[30,20,15,12,5,3],
+      color: TEAL,
+      interp:[
+        'El <strong>corte de cabello</strong> es el servicio más frecuente (30 casos, 35.3%) → bajo riesgo químico, pero requiere EPP para cortes (guantes anticorte).',
+        'El <strong>tinte/coloración</strong> con 20 casos (23.5%) representa el mayor riesgo de exposición a aminas aromáticas. Es obligatorio el uso de guantes de nitrilo y mascarilla.',
+        'Los servicios con exposición química (tinte + tratamiento + depilación) suman <strong>37 casos (43.5%)</strong> → casi la mitad de la semana laboral implica manejo de químicos.',
+        '"Tratamiento capilar" (12 casos) incluye productos con formol y keratina → se deben medir los niveles de COV (compuestos orgánicos volátiles) en el ambiente.',
+      ]
+    }
+  ],
+
+  circular: [
+    {
+      badge:'Circular — Materia Prima', context:'🐾 AgroResiduos S.A. · Lote de producción semanal',
+      title:'Composición de Residuos Orgánicos para Alimento Animal',
+      subtitle:'Variable: Tipo de residuo (cualitativa nominal) · Porcentaje sobre el total de materia prima recibida',
+      ctx:'<strong>Situación:</strong> La empresa AgroResiduos S.A. recibe residuos orgánicos de restaurantes y supermercados para producir alimento animal. El diagrama circular muestra la composición de la materia prima, lo que determina el perfil nutricional del producto final.',
+      gloss:[['Ángulo del sector','θ = (n/N) × 360°. Cada sector del círculo representa el porcentaje de esa categoría. Ej: Cáscaras (32%) → θ = 0.32×360 = 115°.'],['Sector modal','El sector más grande del gráfico, equivalente a la moda.']],
+      tableData:{
+        headers:['Tipo de residuo','Frec. Absoluta (fᵢ)','frᵢ (%)','Ángulo θ (grados)'],
+        rows:[
+          ['Cáscaras de fruta',32,'32%','115°'],
+          ['Cereales',25,'25%','90°'],
+          ['Vegetales',18,'18%','65°'],
+          ['Carne residual',12,'12%','43°'],
+          ['Lácteos',8,'8%','29°'],
+          ['Otros',5,'5%','18°'],
+        ],
+        footer:['Total','100','100%','360°'],
+      },
+      labels:['Cáscaras de fruta (32%)','Cereales (25%)','Vegetales (18%)','Carne residual (12%)','Lácteos (8%)','Otros (5%)'],
+      data:[32,25,18,12,8,5],
+      interp:[
+        'Las <strong>cáscaras de fruta</strong> representan el 32% de la materia prima → son la fuente principal. Su alto contenido de fibra mejora la digestión del alimento.',
+        'Los <strong>cereales (25%)</strong> aportan el mayor contenido energético (carbohidratos). Junto con las cáscaras, suman el 57% de la composición.',
+        'La <strong>carne residual (12%)</strong> es la fuente proteica principal → su cantidad es insuficiente para un alimento de alta proteína. Evaluar fuentes adicionales de proteína.',
+        'Los <strong>lácteos (8%)</strong> tienen alta variabilidad en calidad → se recomienda un protocolo de control de acidez y temperatura para este componente.',
+      ]
+    },
+    {
+      badge:'Circular — HSSO', context:'🦺 Planta Industrial · 80 accidentes registrados (año)',
+      title:'Causas Raíz de Accidentes Laborales',
+      subtitle:'Variable: Causa del accidente (cualitativa nominal) · Clasificación según análisis de causa raíz',
+      ctx:'<strong>Situación:</strong> El departamento de HSSO analizó 80 accidentes laborales e identificó la causa raíz de cada uno, clasificándola en 5 categorías. El diagrama circular permite visualizar qué tipo de causa domina y dónde debe enfocarse la prevención.',
+      gloss:[['Causa raíz','La causa fundamental que originó el accidente, no solo el evento inmediato. Identificarla evita que el accidente se repita.'],['Acto inseguro','Acción humana que viola un procedimiento de seguridad establecido.'],['Condición insegura','Estado físico del ambiente o equipos que representa un peligro.']],
+      tableData:{
+        headers:['Causa raíz','fᵢ','frᵢ (%)','Ángulo θ'],
+        rows:[
+          ['Actos inseguros',30,'37.5%','135°'],
+          ['Condiciones inseguras',22,'27.5%','99°'],
+          ['Falta capacitación',14,'17.5%','63°'],
+          ['Falla equipos',8,'10.0%','36°'],
+          ['Sin EPP',6,'7.5%','27°'],
+        ],
+        footer:['Total','80','100%','360°'],
+      },
+      labels:['Actos inseguros (38%)','Condiciones inseguras (27%)','Falta capacitación (18%)','Falla equipos (10%)','Sin EPP (7%)'],
+      data:[38,27,18,10,7],
+      interp:[
+        'Los <strong>actos inseguros (38%)</strong> son la causa más frecuente → indica que el problema principal es conductual. Se requiere refuerzo en cultura de seguridad.',
+        'Las <strong>condiciones inseguras (27%)</strong> son corregibles mediante inspecciones regulares y mantenimiento preventivo de instalaciones.',
+        'La <strong>falta de capacitación (18%)</strong> combinada con actos inseguros sugiere que el personal no conoce los procedimientos correctos → programa de inducción y re-entrenamiento.',
+        'Los actos inseguros + falta de capacitación representan el <strong>56% de las causas</strong> → la mayor parte de los accidentes es prevenible con intervención en el factor humano.',
+      ]
+    },
+    {
+      badge:'Circular — Control de Calidad', context:'🚗 Lavadero "Aqua Express" · 200 vehículos/mes',
+      title:'Distribución por Tipo de Vehículo Atendido',
+      subtitle:'Variable: Tipo de vehículo (cualitativa nominal) · Insumos y tiempo de servicio varían por tipo',
+      ctx:'<strong>Situación:</strong> El gerente del lavadero "Aqua Express" analiza la composición de su clientela por tipo de vehículo. Esta información es clave para planificar inventario de insumos, tiempo de servicio y número de operarios necesarios por turno.',
+      gloss:[['Planificación de capacidad','Ajustar los recursos (personal, insumos, tiempo) según la demanda esperada de cada tipo de servicio o cliente.']],
+      tableData:{
+        headers:['Tipo de vehículo','fᵢ','frᵢ (%)','Ángulo θ'],
+        rows:[
+          ['Sedán',84,'42%','151°'],
+          ['Camioneta',56,'28%','101°'],
+          ['SUV',30,'15%','54°'],
+          ['Moto',16,'8%','29°'],
+          ['Bus / Camión',14,'7%','25°'],
+        ],
+        footer:['Total','200','100%','360°'],
+      },
+      labels:['Sedán (42%)','Camioneta (28%)','SUV (15%)','Moto (8%)','Bus/Camión (7%)'],
+      data:[42,28,15,8,7],
+      interp:[
+        'Los <strong>sedán (42%)</strong> dominan la clientela → el protocolo estándar de lavado debe estar optimizado para este tipo de vehículo.',
+        'Camionetas + SUV suman <strong>43%</strong> → casi la mitad requiere productos y equipo especial para vehículos grandes. Se debe tener stock suficiente de cera para plastidip y llantas extra grandes.',
+        'Motos (8%) y Buses/Camiones (7%) aunque minoritarios, tienen tiempos de servicio muy distintos → considerar turnos o bahías especializadas.',
+        'El 7% de buses/camiones probablemente genera el mayor ingreso por servicio unitario → puede ser un nicho de negocio a desarrollar con servicios especializados.',
+      ]
+    }
+  ],
+
+  histograma: [
+    {
+      badge:'Histograma — Control Calidad', context:'🐾 AgroResiduos S.A. · Lote de 185 unidades',
+      title:'Distribución del Peso del Alimento Animal (gramos)',
+      subtitle:'Variable continua · k = 7 clases · Δx = 3.2 g · Rango = [240, 263] g',
+      ctx:'<strong>Situación:</strong> El área de calidad de AgroResiduos S.A. debe verificar que cada bolsa de alimento para mascotas pese entre 245 y 260 gramos (especificación del cliente). Se tomó una muestra de 185 unidades y se construyó el histograma.',
+      gloss:[['Sesgo','La asimetría de la distribución. Si la cola es más larga a la derecha → sesgo positivo. A la izquierda → sesgo negativo.'],['Clase modal','El intervalo con mayor frecuencia; es la barra más alta del histograma.'],['Especificación','Rango de valores aceptables definido por el cliente o la norma técnica.']],
+      tableData:{
+        headers:['i','Intervalo (g)','fᵢ','frᵢ (%)','Fᵢ','Frᵢ (%)'],
+        rows:[
+          [1,'[240–243)',5,'2.7%',5,'2.7%'],
+          [2,'[243–246)',18,'9.7%',23,'12.4%'],
+          [3,'[246–249)',42,'22.7%',65,'35.1%'],
+          [4,'[249–252)',55,'29.7%',120,'64.9%'],
+          [5,'[252–255)',38,'20.5%',158,'85.4%'],
+          [6,'[255–258)',20,'10.8%',178,'96.2%'],
+          [7,'[258–261)',7,'3.8%',185,'100%'],
+        ],
+        footer:['—','Total','185','100%','—','—'],
+      },
+      labels:['240–243','243–246','246–249','249–252','252–255','255–258','258–261'],
+      data:[5,18,42,55,38,20,7],
+      color: BLUE,
+      interp:[
+        'La <strong>clase modal es [249–252] g</strong> con 55 unidades (29.7%) → la mayoría de bolsas cumple la especificación del cliente.',
+        'La distribución tiene una leve <strong>asimetría negativa (sesgo a la izquierda)</strong>: hay más unidades con peso alto que con peso bajo respecto al centro.',
+        'Las clases [240–243] y [258–261] con 5 y 7 unidades respectivamente representan el <strong>6.5% fuera de especificación</strong> → revisar calibración de la dosificadora.',
+        'El histograma es aproximadamente simétrico en el centro → M₀ ≈ Me ≈ x̄ ≈ 250.5 g. El proceso está centrado cerca del valor nominal.',
+      ]
+    },
+    {
+      badge:'Histograma — Control Calidad', context:'🚗 Lavadero "Súper Clean" · n = 90 registros',
+      title:'Distribución del Tiempo de Lavado de Vehículos (minutos)',
+      subtitle:'Variable continua · k = 5 clases · Δx = 8 min · Rango = [12, 52] min',
+      ctx:'<strong>Situación:</strong> El gerente de operaciones del lavadero quiere saber si los tiempos de lavado son consistentes. Registró el tiempo (en minutos) de 90 lavados consecutivos para detectar si el proceso es predecible o hay alta variabilidad.',
+      gloss:[['Sesgo positivo (cola derecha)','La mayoría de los datos se concentran a la izquierda (tiempos bajos) pero hay algunos valores muy altos que "jalan" la distribución hacia la derecha. Indica que algunos lavados tardan mucho más de lo normal.'],['Variabilidad','Qué tan diferentes son los tiempos entre sí. Alta variabilidad = proceso impredecible = difícil de planificar.']],
+      tableData:{
+        headers:['i','Intervalo (min)','fᵢ','frᵢ (%)','Fᵢ','Frᵢ (%)'],
+        rows:[
+          [1,'[12–20)',8,'8.9%',8,'8.9%'],
+          [2,'[20–28)',35,'38.9%',43,'47.8%'],
+          [3,'[28–36)',30,'33.3%',73,'81.1%'],
+          [4,'[36–44)',12,'13.3%',85,'94.4%'],
+          [5,'[44–52)',5,'5.6%',90,'100%'],
+        ],
+        footer:['—','Total','90','100%','—','—'],
+      },
+      labels:['12–20 min','20–28 min','28–36 min','36–44 min','44–52 min'],
+      data:[8,35,30,12,5],
+      color: RED,
+      interp:[
+        'La distribución tiene <strong>sesgo positivo (cola a la derecha)</strong>: la mayoría de lavados dura entre 20 y 36 minutos, pero hay 5 lavados que superan 44 minutos (posibles problemas de proceso).',
+        'La <strong>clase modal es [20–28] min</strong> con 35 casos (38.9%) → este es el tiempo de referencia para la planificación de turnos.',
+        'El 83.3% de los lavados se completa en <strong>36 minutos o menos</strong>. El 16.7% restante excede ese tiempo → investigar qué tipos de vehículo o qué operarios generan estos tiempos.',
+        'Los 5 casos con más de 44 minutos pueden ser <strong>outliers</strong> (vehículos muy sucios, fallos de equipos o interrupciones). Se deben documentar sus causas.',
+      ]
+    },
+    {
+      badge:'Histograma — Higiene Ocupacional', context:'🌡️ Planta de Producción · n = 60 mediciones',
+      title:'Temperatura Ambiente en Puesto de Trabajo (°C)',
+      subtitle:'Variable continua · k = 6 clases · Δx = 2°C · Límite OSHA: 32°C',
+      ctx:'<strong>Situación:</strong> El higienista ocupacional tomó 60 mediciones de temperatura en el puesto de trabajo durante el mes de julio. Según la norma OSHA, temperaturas superiores a 32°C generan riesgo de <em>estrés térmico</em> para los trabajadores. El histograma permite ver cuántas mediciones superaron este umbral.',
+      gloss:[['Estrés térmico','Condición en la que el cuerpo no puede regular su temperatura por el calor del ambiente, provocando agotamiento, desmayos o golpe de calor.'],['Umbral de alerta','Valor a partir del cual se debe tomar acción preventiva (en este caso, 32°C).']],
+      tableData:{
+        headers:['i','Intervalo (°C)','fᵢ','frᵢ (%)','Fᵢ','Frᵢ (%)'],
+        rows:[
+          [1,'[24–26)',4,'6.7%',4,'6.7%'],
+          [2,'[26–28)',10,'16.7%',14,'23.3%'],
+          [3,'[28–30)',18,'30.0%',32,'53.3%'],
+          [4,'[30–32)',15,'25.0%',47,'78.3%'],
+          [5,'[32–34)',9,'15.0%',56,'93.3%'],
+          [6,'[34–36)',4,'6.7%',60,'100%'],
+        ],
+        footer:['—','Total','60','100%','—','—'],
+      },
+      labels:['24–26°C','26–28°C','28–30°C','30–32°C','32–34°C','34–36°C'],
+      data:[4,10,18,15,9,4],
+      color: AMBER,
+      interp:[
+        'El <strong>21.7% de las mediciones (13 de 60)</strong> supera los 32°C → casi 1 de cada 5 momentos del turno, el trabajador está expuesto a riesgo de estrés térmico.',
+        'La <strong>clase modal es [28–30°C]</strong> con 18 mediciones (30%) → la temperatura más frecuente está dentro del rango de confort pero muy cercana al umbral de alerta.',
+        'La distribución es <strong>aproximadamente simétrica</strong> con un leve sesgo positivo → hay temperatura elevada en algunas horas del turno (probablemente al mediodía).',
+        'Se recomienda instalación de ventilación forzada o pausas de descanso en las horas donde T > 32°C. Usar el gráfico de control en tiempo real para monitoreo continuo.',
+      ]
+    }
+  ],
+
+  poligono: [
+    {
+      badge:'Polígono de Frecuencia — Comparativo', context:'🚗 Lavadero "Aqua Speed" · 100 registros por sede',
+      title:'Tiempo de Atención al Cliente (min) — Sede Norte vs Sede Sur',
+      subtitle:'Comparación de dos distribuciones sobre la misma variable continua',
+      ctx:'<strong>Situación:</strong> La dirección del lavadero "Aqua Speed" quiere comparar si las dos sedes tienen tiempos de servicio similares. El polígono de frecuencia permite superponer ambas distribuciones en un solo gráfico, algo que no es posible con dos histogramas separados.',
+      gloss:[['Distribución bimodal','Distribución con dos picos o modas. Indica que hay dos subgrupos con comportamiento diferente (ej: tipos de vehículo, operarios distintos).'],['Homogeneidad','Dos distribuciones son homogéneas cuando tienen similar forma, centro y dispersión.']],
+      tableData:{
+        headers:['Intervalo (min)','f Sede Norte','f Sede Sur','fr Norte (%)','fr Sur (%)'],
+        rows:[
+          ['[10–15)',3,7,'3.0%','7.0%'],
+          ['[15–20)',10,18,'10.0%','18.0%'],
+          ['[20–25)',28,14,'28.0%','14.0%'],
+          ['[25–30)',35,10,'35.0%','10.0%'],
+          ['[30–35)',16,20,'16.0%','20.0%'],
+          ['[35–40)',6,22,'6.0%','22.0%'],
+          ['[40–45)',2,9,'2.0%','9.0%'],
+        ],
+        footer:['Total','100','100','100%','100%'],
+      },
+      labels:['10–15','15–20','20–25','25–30','30–35','35–40','40–45'],
+      ds:[
+        {label:'Sede Norte', data:[3,10,28,35,16,6,2], color: BLUE},
+        {label:'Sede Sur',   data:[7,18,14,10,20,22,9], color: RED},
+      ],
+      interp:[
+        'La <strong>Sede Norte</strong> muestra una distribución unimodal (un solo pico) centrada en [25–30] min → proceso <strong>estable y predecible</strong>.',
+        'La <strong>Sede Sur</strong> muestra una distribución <strong>bimodal</strong> con picos en [15–20] y [35–40] min → indica dos grupos de lavado: vehículos rápidos y vehículos que tardan mucho.',
+        'La Sede Norte tiene <strong>menor variabilidad</strong> → sus tiempos son más consistentes. Es el proceso de referencia para estandarizar la Sede Sur.',
+        'En la Sede Sur, el 31% de los lavados supera los 35 min → se recomienda investigar las causas (tipo de vehículo, número de operarios, disponibilidad de equipos).',
+      ]
+    },
+    {
+      badge:'Polígono — HSSO', context:'🪚 Carpintería "El Nogal" · n = 60 mediciones por turno',
+      title:'Nivel de Ruido en dB(A) — Turno Diurno vs Turno Nocturno',
+      subtitle:'Comparación de exposición a ruido entre dos turnos de trabajo',
+      ctx:'<strong>Situación:</strong> El coordinador de seguridad mide el nivel de ruido en dB(A) en el área de sierras durante los dos turnos. El límite permisible según la norma es 85 dB(A) para una jornada de 8 horas. El polígono permite comparar la distribución de ruido en cada turno.',
+      gloss:[['dB(A)','Decibel ponderado en frecuencia A, usado para medir el ruido que afecta la audición humana.'],['Límite permisible de ruido','Nivel máximo de exposición sin daño auditivo: 85 dB(A) por 8 horas según la norma colombiana.']],
+      tableData:{
+        headers:['Intervalo dB(A)','f T. Diurno','f T. Nocturno','fr Diurno (%)','fr Nocturno (%)'],
+        rows:[
+          ['[70–75)',5,8,'8.3%','13.3%'],
+          ['[75–80)',12,18,'20.0%','30.0%'],
+          ['[80–85)',22,20,'36.7%','33.3%'],
+          ['[85–90)',15,10,'25.0%','16.7%'],
+          ['[90–95)',5,3,'8.3%','5.0%'],
+          ['[95–100)',1,1,'1.7%','1.7%'],
+        ],
+        footer:['Total','60','60','100%','100%'],
+      },
+      labels:['70–75','75–80','80–85','85–90','90–95','95–100'],
+      ds:[
+        {label:'Turno Diurno',   data:[5,12,22,15,5,1], color: BLUE},
+        {label:'Turno Nocturno', data:[8,18,20,10,3,1], color: TEAL},
+      ],
+      interp:[
+        'En el <strong>turno diurno</strong>, el 35% de las mediciones supera 85 dB(A) (clases [85–90] y [90–95] y [95–100]) → riesgo auditivo real. Se requiere protección auditiva obligatoria.',
+        'El <strong>turno nocturno</strong> tiene menor concentración en los rangos altos → posiblemente menos máquinas activas simultáneamente o menor demanda de producción.',
+        'Ambas distribuciones tienen su <strong>moda entre 80–85 dB(A)</strong> → la mayoría del tiempo se trabaja justo en el límite, lo que requiere monitoreo constante.',
+        'Se recomienda implementar un control de ingeniería en la <strong>sierra circular</strong> (la fuente principal de ruido) para reducir los picos en el turno diurno.',
+      ]
+    },
+    {
+      badge:'Polígono — Control Calidad', context:'🐾 AgroResiduos · Lote A: n=80 · Lote B: n=80',
+      title:'Peso del Alimento Animal (g) — Lote A vs Lote B',
+      subtitle:'Evaluación de consistencia entre dos lotes de producción',
+      ctx:'<strong>Situación:</strong> Control de calidad recibió dos lotes de 80 bolsas cada uno de alimento para mascotas, producidos con diferentes máquinas dosificadoras. El polígono de frecuencia permite determinar si ambos lotes son equivalentes en peso.',
+      gloss:[['Proceso centrado','Un proceso está centrado cuando su media está cerca del valor nominal o especificación. Un proceso con sesgo está descentrado.']],
+      tableData:{
+        headers:['Intervalo (g)','f Lote A','f Lote B','fr A (%)','fr B (%)'],
+        rows:[
+          ['[242–245)',4,2,'5.0%','2.5%'],
+          ['[245–248)',15,8,'18.8%','10.0%'],
+          ['[248–251)',28,18,'35.0%','22.5%'],
+          ['[251–254)',22,26,'27.5%','32.5%'],
+          ['[254–257)',9,18,'11.3%','22.5%'],
+          ['[257–260)',2,8,'2.5%','10.0%'],
+        ],
+        footer:['Total','80','80','100%','100%'],
+      },
+      labels:['242–245','245–248','248–251','251–254','254–257','257–260'],
+      ds:[
+        {label:'Lote A (Máq. 1)', data:[4,15,28,22,9,2], color: BLUE},
+        {label:'Lote B (Máq. 2)', data:[2,8,18,26,18,8], color: RED},
+      ],
+      interp:[
+        'El <strong>Lote A</strong> tiene su pico en [248–251] g → proceso centrado cerca del valor nominal (250 g). Distribución simétrica.',
+        'El <strong>Lote B</strong> tiene su pico en [251–254] g y cola hacia la derecha → la Máquina 2 dosifica consistentemente más que la Máquina 1. Hay un <strong>descentramiento positivo</strong>.',
+        'El Lote B tiene <strong>mayor variabilidad</strong> (curva más plana) → la Máquina 2 es menos precisa. Requiere calibración y mantenimiento.',
+        'Ambos lotes tienen bolsas dentro de la especificación [245–260] g, pero el Lote B tiene mayor riesgo de producir bolsas <strong>fuera de los límites superiores</strong> si no se ajusta la dosificadora.',
+      ]
+    }
+  ],
+
+  boxplot: [
+    {
+      badge:'Boxplot — Control Calidad', context:'🪚 Carpintería Industrial "Pino Verde" · 25 semanas por línea',
+      title:'Horas Caídas de Máquinas por Semana — 3 Líneas de Producción',
+      subtitle:'Comparación de distribución y dispersión entre tres grupos',
+      ctx:'<strong>Situación:</strong> El jefe de producción de "Pino Verde" quiere comparar la estabilidad de tres líneas de producción según las horas de parada semanal por fallas. El boxplot permite ver en un solo gráfico: mediana, variabilidad, simetría y valores atípicos de las tres líneas.',
+      gloss:[['Mediana (línea central)','El valor que divide los datos en dos mitades iguales. Más robusta que la media frente a outliers.'],['IQR (ancho de la caja)','Rango intercuartílico = Q3 − Q1. Mientras más ancha la caja, mayor dispersión del 50% central de los datos.'],['Outlier','Punto que cae más allá de Q1−1.5·RI o Q3+1.5·RI. Se muestra como un punto suelto fuera de los bigotes.'],['Sesgo en boxplot','Si la mediana está más cerca de Q1, el 50% superior está más disperso → sesgo positivo. Si está más cerca de Q3 → sesgo negativo.']],
+      yAxisLabel: 'Horas caídas / semana',
+      bpData: [
+        { label: 'Línea 1', min:5.0, q1:6.1, med:7.0, q3:7.8, max:8.6, mean:6.9,  rawColor:'#2055a4', outliers:[] },
+        { label: 'Línea 2', min:5.2, q1:6.3, med:6.9, q3:7.7, max:8.8, mean:7.05, rawColor:'#c0392b', outliers:[9.2] },
+        { label: 'Línea 3', min:5.8, q1:7.0, med:7.7, q3:8.1, max:8.5, mean:7.5,  rawColor:'#0e7490', outliers:[] },
+      ],
+      tableData: {
+        headers:['Semana','Línea 1 (h)','Línea 2 (h)','Línea 3 (h)'],
+        rows:[
+          [1,7.7,6.6,7.5],[2,6.8,5.2,8.1],[3,8.5,7.2,6.2],[4,8.6,9.2,7.4],[5,5.7,6.7,8.2],
+          [6,7.9,6.2,6.0],[7,8.1,7.1,8.2],[8,7.6,8.1,8.1],[9,7.1,6.4,6.7],[10,7.3,6.3,8.0],
+          [11,7.8,8.2,8.1],[12,6.1,8.4,8.1],[13,6.4,7.4,7.0],[14,6.3,6.5,8.5],[15,7.8,7.7,8.0],
+          [16,6.7,7.4,7.7],[17,7.3,6.1,7.5],[18,5.7,6.2,8.2],[19,6.2,7.3,7.7],[20,7.3,6.9,7.0],
+          [21,5.0,6.1,6.5],[22,5.0,6.9,6.2],[23,5.4,8.4,6.0],[24,7.5,5.0,6.1],[25,6.0,7.4,5.8],
+        ],
+        footer:['Estadístico','Línea 1','Línea 2','Línea 3'],
+      },
+      interp:[
+        '<strong>Línea 1:</strong> IQR = 7.8−6.1 = 1.7 h. La mediana (7.0 h) está centrada en la caja → distribución <strong>aproximadamente simétrica</strong>. Proceso estable.',
+        '<strong>Línea 2:</strong> Tiene el outlier más alto (9.2 h). La mediana (6.9 h) está cerca de Q1 → distribución con <strong>sesgo positivo</strong>. Hay semanas con paradas muy largas inusuales.',
+        '<strong>Línea 3:</strong> La mediana (7.7 h) está más cerca de Q3 → leve <strong>sesgo negativo</strong>. La mayoría de semanas tiene paradas largas; pocas semanas tienen tiempos bajos.',
+        '<strong>Comparando:</strong> La Línea 2 tiene mayor variabilidad (caja más ancha) y un outlier → proceso menos controlado. La Línea 1 es la más predecible → usar como referencia para las otras.',
+      ]
+    },
+    {
+      badge:'Boxplot — Control Calidad', context:'🚗 Lavadero "Aqua Speed" · 30 registros por sede',
+      title:'Tiempo de Lavado (min) — 3 Sedes del Lavadero',
+      subtitle:'Identificación de la sede más eficiente y consistente',
+      ctx:'<strong>Situación:</strong> La gerencia de "Aqua Speed" quiere identificar cuál de sus tres sedes tiene el proceso de lavado más eficiente y consistente. El boxplot permite comparar las medianas (eficiencia) y los IQR (consistencia) de manera simultánea.',
+      gloss:[['Proceso eficiente','Aquel con tiempos de servicio más bajos (mediana baja).'],['Proceso consistente','Aquel con menor variabilidad (IQR pequeño, bigotes cortos). Un proceso puede ser eficiente pero inconsistente o viceversa.']],
+      yAxisLabel: 'Tiempo de lavado (min)',
+      bpData: [
+        { label: 'Sede Norte', min:14, q1:20, med:24, q3:28, max:35, mean:24.2, rawColor:'#2055a4', outliers:[38] },
+        { label: 'Sede Sur',   min:16, q1:22, med:30, q3:38, max:45, mean:30.5, rawColor:'#c0392b', outliers:[48] },
+        { label: 'Sede Centro',min:18, q1:23, med:26, q3:30, max:36, mean:26.1, rawColor:'#0e7490', outliers:[] },
+      ],
+      tableData: {
+        headers:['N°','Sede Norte (min)','Sede Sur (min)','Sede Centro (min)'],
+        rows:[
+          [1,22,28,24],[2,25,35,26],[3,20,30,22],[4,28,42,28],[5,24,25,25],
+          [6,38,'—','—'],[7,18,20,20],[8,26,38,30],[9,23,31,26],[10,21,28,23],
+          ['...','...','...','...'],
+          ['Mín','14','16','18'],['Q1','20','22','23'],['Me','24','30','26'],
+          ['Q3','28','38','30'],['Máx','35 (+ outlier 38)','45 (+ outlier 48)','36'],['x̄','24.2','30.5','26.1'],
+        ],
+        footer:null,
+      },
+      interp:[
+        '<strong>Sede Norte:</strong> Mediana = 24 min, IQR = 8 min → la más <strong>eficiente</strong>. Un outlier en 38 min sugiere un caso excepcional aislado.',
+        '<strong>Sede Sur:</strong> Mediana = 30 min, IQR = 16 min → la más lenta y la más <strong>variable</strong>. El outlier en 48 min es preocupante → proceso descontrolado.',
+        '<strong>Sede Centro:</strong> Mediana = 26 min, IQR = 7 min → la más <strong>consistente</strong> (IQR más pequeño). Buen balance entre eficiencia y estabilidad.',
+        'Se recomienda usar el proceso de la Sede Centro como referencia (estándar) y capacitar al personal de la Sede Sur usando ese mismo protocolo.',
+      ]
+    },
+    {
+      badge:'Boxplot — Control Calidad', context:'🐾 AgroResiduos S.A. · 40 unidades por turno',
+      title:'Peso del Alimento Animal (g) — 3 Turnos de Producción',
+      subtitle:'Evaluación de consistencia del proceso de dosificación por turno',
+      ctx:'<strong>Situación:</strong> El jefe de calidad de AgroResiduos necesita saber si los tres turnos de producción (mañana, tarde, noche) producen bolsas con el mismo peso o si algún turno tiene más variabilidad o está descentrado. La especificación es 248–255 gramos.',
+      gloss:[['Proceso centrado','Un boxplot centrado dentro de la especificación indica que el proceso está ajustado correctamente.'],['Desviación de turno','Diferencias sistemáticas entre turnos pueden indicar cambios en operarios, temperatura ambiental o calibración de equipos.']],
+      yAxisLabel: 'Peso (gramos)',
+      bpData: [
+        { label: 'T. Mañana', min:244, q1:249, med:251, q3:253, max:258, mean:251.2, rawColor:'#2055a4', outliers:[] },
+        { label: 'T. Tarde',  min:246, q1:250, med:252, q3:255, max:260, mean:252.8, rawColor:'#c0392b', outliers:[262] },
+        { label: 'T. Noche',  min:243, q1:246, med:250, q3:253, max:257, mean:249.5, rawColor:'#0e7490', outliers:[240] },
+      ],
+      tableData: {
+        headers:['Estadístico','T. Mañana (g)','T. Tarde (g)','T. Noche (g)'],
+        rows:[
+          ['Mínimo','244','246','243'],
+          ['Q1 (P25)','249','250','246'],
+          ['Mediana (Q2)','251','252','250'],
+          ['Q3 (P75)','253','255','253'],
+          ['Máximo','258','260','257'],
+          ['Media (x̄)','251.2','252.8','249.5'],
+          ['IQR (Q3−Q1)','4','5','7'],
+          ['Outliers','ninguno','262 g (↑)','240 g (↓)'],
+          ['Especificación','248–255 g','248–255 g','248–255 g'],
+        ],
+        footer:null,
+      },
+      interp:[
+        '<strong>Turno Mañana:</strong> IQR = 4 g → el más consistente. Mediana en 251 g → proceso bien centrado dentro de especificación [248–255 g].',
+        '<strong>Turno Tarde:</strong> Mediana = 252 g, outlier en 262 g → algunas bolsas exceden el límite superior. La dosificadora puede estar sobrecompensar al final del turno por aumento de temperatura.',
+        '<strong>Turno Noche:</strong> Outlier en 240 g → bolsa muy liviana, fuera de especificación inferior. El turno nocturno tiene mediana más baja (249.5 g) → posible pérdida de calibración durante la noche.',
+        'Se recomienda verificar la calibración de la dosificadora al inicio de cada turno y controlar la temperatura del proceso, especialmente en el turno tarde.',
+      ]
+    }
+  ],
+
+  dispersion: [
+    {
+      badge:'Dispersión — HSSO', context:'✂️ Peluquería "Salón Piel Sana" · 40 trabajadores evaluados',
+      title:'Horas/día de Exposición a Tintes vs Nivel de Síntomas Dérmicos',
+      subtitle:'Correlación positiva · Cada punto = 1 trabajador · Eje X = exposición · Eje Y = severidad síntomas',
+      ctx:'<strong>Situación:</strong> El médico laboral evaluó a 40 peluqueros y registró las horas diarias de contacto con tintes y el nivel de síntomas dermatológicos en una escala de 0 a 10. Se quiere determinar si existe relación entre ambas variables.',
+      gloss:[['Correlación positiva','Cuando una variable aumenta, la otra también aumenta. Los puntos siguen una tendencia de izquierda-abajo a derecha-arriba.'],['Correlación negativa','Cuando una variable aumenta, la otra disminuye. Tendencia de izquierda-arriba a derecha-abajo.'],['Correlación nula','Los puntos están dispersos sin patrón claro. No hay relación entre las variables.']],
+      scatterPoints: [
+        {x:1.0, y:1.2},{x:1.2, y:1.8},{x:1.3, y:2.1},{x:1.5, y:1.5},{x:1.8, y:2.4},
+        {x:2.0, y:2.0},{x:2.2, y:3.1},{x:2.5, y:2.8},{x:2.7, y:3.5},{x:3.0, y:3.2},
+        {x:3.2, y:4.0},{x:3.4, y:3.8},{x:3.6, y:4.5},{x:3.8, y:4.2},{x:4.0, y:5.1},
+        {x:4.2, y:5.5},{x:4.4, y:5.0},{x:4.6, y:6.2},{x:4.8, y:5.8},{x:5.0, y:6.5},
+        {x:5.1, y:6.8},{x:5.3, y:7.0},{x:5.5, y:6.5},{x:5.7, y:7.2},{x:5.8, y:7.5},
+        {x:6.0, y:7.8},{x:6.1, y:8.0},{x:6.2, y:7.5},{x:6.3, y:8.2},{x:6.4, y:8.5},
+        {x:6.5, y:8.0},{x:6.6, y:8.8},{x:6.7, y:8.5},{x:6.8, y:9.0},{x:7.0, y:8.8},
+        {x:2.8, y:1.5},{x:3.5, y:2.5},{x:4.5, y:4.0},{x:5.5, y:5.5},{x:6.5, y:7.5},
+      ],
+      tableData:{
+        headers:['Trabajador','Exposición (h/día)','Síntomas (0–10)','Trabajador','Exposición','Síntomas'],
+        rows:[
+          [1,'1.0','1.2',  21,'5.1','6.8'],
+          [2,'1.2','1.8',  22,'5.3','7.0'],
+          [3,'1.3','2.1',  23,'5.5','6.5'],
+          [4,'1.5','1.5',  24,'5.7','7.2'],
+          [5,'1.8','2.4',  25,'5.8','7.5'],
+          [6,'2.0','2.0',  26,'6.0','7.8'],
+          [7,'2.2','3.1',  27,'6.1','8.0'],
+          [8,'2.5','2.8',  28,'6.2','7.5'],
+          [9,'2.7','3.5',  29,'6.3','8.2'],
+          [10,'3.0','3.2', 30,'6.4','8.5'],
+          ['...','...','...','...','...','...'],
+        ],
+        footer:['n = 40','x̄ = 4.1 h','x̄ = 5.2','—','—','—'],
+      },
+      color: RED,
+      xLabel:'Horas/día de exposición a tintes',
+      yLabel:'Nivel de síntomas dérmicos (0–10)',
+      interp:[
+        'Existe una <strong>correlación positiva</strong>: a mayor tiempo de exposición a tintes, mayor severidad de síntomas dermatológicos.',
+        'Trabajadores con más de <strong>4 horas/día</strong> de exposición presentan síntomas de nivel 5 o más → umbral de riesgo que exige intervención inmediata.',
+        'Los puntos en el cuadrante superior derecho (alta exposición + síntomas severos) representan los <strong>trabajadores en riesgo prioritario</strong> → deben ser atendidos por el médico laboral.',
+        'Se recomienda implementar <strong>rotación de tareas</strong> para que ningún trabajador supere 3 horas continuas de contacto con tintes. Usar guantes de nitrilo certificados.',
+      ]
+    },
+    {
+      badge:'Dispersión — Calidad', context:'🚗 Lavadero "Clean Pro" · n = 35 registros operativos',
+      title:'Presión del Agua (PSI) vs Tiempo de Lavado (min)',
+      subtitle:'Correlación negativa · Mayor presión → menor tiempo',
+      ctx:'<strong>Situación:</strong> El coordinador de operaciones del lavadero quiere saber si usar mayor presión de agua reduce el tiempo de lavado. Registró 35 observaciones de presión (PSI) y tiempo correspondiente. Una correlación negativa confirmaría que invertir en bombas de alta presión mejora la productividad.',
+      gloss:[['PSI','Libras por pulgada cuadrada (Pounds per Square Inch). Unidad de presión hidráulica. Mayor PSI = mayor fuerza del chorro de agua.'],['Correlación negativa','Cuando X aumenta, Y disminuye. Tendencia descendente en el diagrama de dispersión.']],
+      scatterPoints: [
+        {x:850, y:42},{x:880, y:40},{x:900, y:38},{x:920, y:36},{x:950, y:35},
+        {x:980, y:34},{x:1000, y:32},{x:1030, y:30},{x:1050, y:28},{x:1080, y:27},
+        {x:1100, y:26},{x:1130, y:25},{x:1150, y:24},{x:1180, y:24},{x:1200, y:23},
+        {x:1220, y:22},{x:1250, y:22},{x:1280, y:21},{x:1300, y:20},{x:1320, y:21},
+        {x:1350, y:20},{x:1380, y:19},{x:1400, y:19},{x:1430, y:18},{x:1450, y:18},
+        {x:1480, y:17},{x:1500, y:17},{x:1530, y:16},{x:1550, y:16},{x:1580, y:15},
+        {x:1600, y:15},{x:920, y:38},{x:1100, y:28},{x:1300, y:23},{x:1450, y:17},
+      ],
+      tableData:{
+        headers:['Obs.','PSI','Tiempo (min)','Obs.','PSI','Tiempo (min)'],
+        rows:[
+          [1,'850','42',  19,'1300','20'],
+          [2,'900','38',  20,'1320','21'],
+          [3,'950','35',  21,'1350','20'],
+          [4,'1000','32', 22,'1380','19'],
+          [5,'1050','28', 23,'1400','19'],
+          [6,'1100','26', 24,'1450','18'],
+          [7,'1150','24', 25,'1500','17'],
+          [8,'1200','23', 26,'1550','16'],
+          [9,'1250','22', 27,'1600','15'],
+          ['...','...','...','...','...','...'],
+        ],
+        footer:['n = 35','x̄ = 1225 PSI','x̄ = 23.5 min','—','—','—'],
+      },
+      color: BLUE,
+      xLabel:'Presión del agua (PSI)',
+      yLabel:'Tiempo de lavado (min)',
+      interp:[
+        'Se observa una <strong>correlación negativa</strong>: a mayor presión (PSI), menor tiempo de lavado. La tendencia es descendente.',
+        'A presiones entre <strong>1200–1600 PSI</strong>, los tiempos se estabilizan cerca de 20–25 minutos → zona óptima de operación.',
+        'A muy baja presión (&lt;900 PSI), los tiempos superan los 40 minutos, lo que genera cuellos de botella en días de alta demanda.',
+        'Se recomienda mantener las bombas calibradas entre <strong>1200 y 1500 PSI</strong> para equilibrar eficiencia y consumo energético.',
+      ]
+    },
+    {
+      badge:'Dispersión — Mantenimiento', context:'🪚 Carpintería "El Pino" · n = 30 máquinas evaluadas',
+      title:'Antigüedad de la Máquina (años) vs Número de Fallos/Año',
+      subtitle:'Correlación positiva · Mayor antigüedad → más fallos',
+      ctx:'<strong>Situación:</strong> El jefe de mantenimiento quiere justificar la renovación del parque de máquinas. Registra la antigüedad (en años) y el número de fallos anuales de 30 máquinas de la carpintería. Una correlación positiva fuerte apoya la inversión en renovación.',
+      gloss:[['Mantenimiento predictivo','Anticipar los fallos antes de que ocurran, basándose en el comportamiento histórico de las máquinas (como la antigüedad y frecuencia de fallos).']],
+      scatterPoints: [
+        {x:1, y:1},{x:1.5, y:2},{x:2, y:1},{x:2.5, y:3},{x:3, y:2},
+        {x:3.5, y:3},{x:4, y:4},{x:4.5, y:3},{x:5, y:5},{x:5.5, y:4},
+        {x:6, y:5},{x:6.5, y:6},{x:7, y:5},{x:7.5, y:7},{x:8, y:6},
+        {x:8.5, y:7},{x:9, y:8},{x:9.5, y:7},{x:10, y:8},{x:10.5, y:9},
+        {x:11, y:9},{x:11.5, y:10},{x:12, y:10},{x:12.5, y:11},{x:13, y:11},
+        {x:13.5, y:12},{x:14, y:13},{x:14.5, y:12},{x:15, y:14},{x:15, y:13},
+      ],
+      tableData:{
+        headers:['Máquina','Antigüedad (años)','Fallos/año','Máquina','Antigüedad','Fallos/año'],
+        rows:[
+          ['M1','1','1',   'M16','8.5','7'],
+          ['M2','1.5','2', 'M17','9','8'],
+          ['M3','2','1',   'M18','9.5','7'],
+          ['M4','2.5','3', 'M19','10','8'],
+          ['M5','3','2',   'M20','10.5','9'],
+          ['M6','3.5','3', 'M21','11','9'],
+          ['M7','4','4',   'M22','11.5','10'],
+          ['M8','4.5','3', 'M23','12','10'],
+          ['M9','5','5',   'M24','13','11'],
+          ['M10','5.5','4','M25','14','13'],
+          ['...','...','...','...','...','...'],
+        ],
+        footer:['n = 30','x̄ = 7.7 años','x̄ = 6.5 fallos','—','—','—'],
+      },
+      color: AMBER,
+      xLabel:'Antigüedad de la máquina (años)',
+      yLabel:'Número de fallos por año',
+      interp:[
+        'Existe una <strong>correlación positiva</strong> entre antigüedad y fallos: las máquinas más viejas fallan con mayor frecuencia.',
+        'Máquinas con más de <strong>10 años</strong> presentan 8 o más fallos/año → el costo de mantenimiento correctivo probablemente supera el de un equipo nuevo.',
+        'Las máquinas de <strong>1 a 5 años</strong> tienen menos de 4 fallos/año en promedio → inversión en maquinaria nueva reduce significativamente los tiempos de parada.',
+        'Se recomienda un <strong>plan de renovación progresiva</strong>, priorizando las máquinas con más de 10 años que además son críticas para la producción.',
+      ]
+    }
+  ],
+
+  control: [
+    {
+      badge:'Gráfico de Control — Calidad', context:'🐾 AgroResiduos S.A. · 20 lotes consecutivos',
+      title:'pH del Alimento Animal por Lote de Producción',
+      subtitle:'LCS = 7.5 · LC = 7.0 · LCI = 6.5 · Variable crítica para calidad nutricional',
+      ctx:'<strong>Situación:</strong> El pH del alimento animal debe estar entre 6.5 y 7.5 para garantizar la seguridad e inocuidad del producto. Se mide el pH de cada lote producido y se grafica en un gráfico de control para detectar lotes problemáticos de manera oportuna.',
+      gloss:[['Límite de Control','Valor estadístico (no especificación del cliente) que indica hasta dónde puede variar el proceso de forma normal. Se calcula como LC ± 3s.'],['Proceso bajo control','Todos los puntos están dentro de LCI y LCS y no muestran patrones (rachas, tendencias).'],['Punto fuera de control','Un punto que supera LCS o LCI indica una causa especial de variación que debe investigarse.']],
+      tableData:{
+        headers:['Lote','pH medido','Estado','Lote','pH medido','Estado'],
+        rows:[
+          [1,'6.8','✅ OK', 11,'7.0','✅ OK'],
+          [2,'7.1','✅ OK', 12,'6.8','✅ OK'],
+          [3,'6.9','✅ OK', 13,'7.2','✅ OK'],
+          [4,'7.2','✅ OK', 14,'6.9','✅ OK'],
+          [5,'7.0','✅ OK', 15,'7.6','⚠️ Fuera LCS'],
+          [6,'6.7','✅ OK', 16,'7.0','✅ OK'],
+          [7,'7.1','✅ OK', 17,'6.9','✅ OK'],
+          [8,'7.7','⚠️ Fuera LCS',18,'7.1','✅ OK'],
+          [9,'6.9','✅ OK', 19,'7.0','✅ OK'],
+          [10,'7.3','✅ OK',20,'6.8','✅ OK'],
+        ],
+        footer:['LCI = 6.5','LC = 7.0','LCS = 7.5','','Fuera: Lotes 8, 15',''],
+      },
+      controlData:{
+        values:[6.8,7.1,6.9,7.2,7.0,6.7,7.1,7.7,6.9,7.3,7.0,6.8,7.2,6.9,7.6,7.0,6.9,7.1,7.0,6.8],
+        lcs:7.5, lc:7.0, lci:6.5
+      },
+      interp:[
+        'Los <strong>lotes 8 y 15</strong> presentan valores de pH de 7.7 y 7.6 respectivamente → <strong>fuera del límite superior de control</strong> (LCS = 7.5). Se requiere investigación inmediata.',
+        'El <strong>proceso es estable</strong> en los demás lotes: todos los demás puntos están entre 6.7 y 7.3, bien dentro de los límites de control.',
+        'La causa probable de los lotes 8 y 15 podría ser la calidad de la materia prima recibida en esas fechas o variación en el proceso de fermentación.',
+        'Se recomienda revisar la <strong>calibración del medidor de pH</strong> y el registro de temperatura de la cámara de proceso en los días correspondientes a los lotes fuera de control.',
+      ]
+    },
+    {
+      badge:'Gráfico de Control — Sostenibilidad', context:'🚗 Lavadero "Aqua Green" · 20 días consecutivos',
+      title:'Consumo de Agua por Servicio (litros)',
+      subtitle:'LCS = 180 L · LC = 150 L · LCI = 120 L · Meta ambiental de eficiencia hídrica',
+      ctx:'<strong>Situación:</strong> El lavadero "Aqua Green" tiene un compromiso ambiental de consumir máximo 180 litros de agua por vehículo. El gráfico de control monitorea el consumo diario promedio durante 20 días para detectar días de uso excesivo de agua.',
+      gloss:[['Eficiencia hídrica','Capacidad de cumplir el servicio usando la menor cantidad de agua posible. En lavaderos, el estándar eficiente es 100–180 L por vehículo.'],['Proceso en tendencia','Cuando varios puntos consecutivos suben o bajan sistemáticamente, aunque estén dentro de los límites. Señal de que algo está cambiando en el proceso.']],
+      tableData:{
+        headers:['Día','Consumo (L)','Estado','Día','Consumo (L)','Estado'],
+        rows:[
+          [1,'145','✅ OK', 11,'145','✅ OK'],
+          [2,'152','✅ OK', 12,'150','✅ OK'],
+          [3,'148','✅ OK', 13,'155','✅ OK'],
+          [4,'162','✅ OK', 14,'162','✅ OK'],
+          [5,'155','✅ OK', 15,'148','✅ OK'],
+          [6,'170','⚠️ Tendencia', 16,'175','✅ OK'],
+          [7,'168','⚠️ Tendencia', 17,'160','✅ OK'],
+          [8,'188','🔴 Fuera LCS', 18,'155','✅ OK'],
+          [9,'165','✅ OK', 19,'150','✅ OK'],
+          [10,'158','✅ OK', 20,'145','✅ OK'],
+        ],
+        footer:['LCI = 120','LC = 150','LCS = 180','x̄ = 158.3 L','Fuera: Día 8',''],
+      },
+      controlData:{
+        values:[145,152,148,162,155,170,168,188,165,158,145,150,155,162,148,175,160,155,150,145],
+        lcs:180, lc:150, lci:120
+      },
+      interp:[
+        'El <strong>día 8</strong> registra un consumo de 188 litros → supera el LCS de 180 L. Se debe investigar si hubo un cambio de operario, un mal funcionamiento del sistema de recirculación o atención de vehículos especialmente grandes.',
+        'Los días 6 y 7 (170 y 168 L) están dentro del límite pero muestran una <strong>tendencia ascendente</strong> → señal de alerta temprana antes del punto fuera de control del día 8.',
+        'A partir del día 9, el consumo vuelve a niveles normales (148–168 L) → el evento del día 8 fue aislado, no una deriva del proceso.',
+        'Se recomienda instalar medidores de flujo por servicio y establecer un protocolo de revisión inmediata cuando el consumo supere 160 L (zona de advertencia antes del LCS).',
+      ]
+    },
+    {
+      badge:'Gráfico de Control — HSSO', context:'🌡️ Planta "ThermoFood" · 20 turnos consecutivos',
+      title:'Temperatura de Proceso en Línea de Cocción (°C)',
+      subtitle:'LCS = 95°C · LC = 90°C · LCI = 85°C · Riesgo de quemadura si T > 95°C',
+      ctx:'<strong>Situación:</strong> La línea de cocción de alimentos debe mantenerse entre 85°C y 95°C. Temperaturas fuera de este rango implican riesgo de seguridad alimentaria (abajo) o quemadura al personal (arriba). El gráfico de control permite anticipar desviaciones del proceso.',
+      gloss:[['Causa especial de variación','Factor externo y no habitual que provoca que un punto salga de control: fallo del termostato, cambio de materia prima, corte de energía, etc.'],['Causa común de variación','Variación aleatoria propia del proceso, siempre presente. Los puntos dentro de los límites se deben a causas comunes.']],
+      tableData:{
+        headers:['Turno','Temp. (°C)','Estado','Turno','Temp. (°C)','Estado'],
+        rows:[
+          [1,'89','✅ OK', 11,'90','✅ OK'],
+          [2,'91','✅ OK', 12,'88','✅ OK'],
+          [3,'90','✅ OK', 13,'91','✅ OK'],
+          [4,'88','✅ OK', 14,'89','✅ OK'],
+          [5,'92','✅ OK', 15,'97','🔴 Fuera LCS'],
+          [6,'90','✅ OK', 16,'90','✅ OK'],
+          [7,'89','✅ OK', 17,'91','✅ OK'],
+          [8,'96','🔴 Fuera LCS',18,'90','✅ OK'],
+          [9,'91','✅ OK', 19,'89','✅ OK'],
+          [10,'93','✅ OK',20,'91','✅ OK'],
+        ],
+        footer:['LCI = 85°C','LC = 90°C','LCS = 95°C','x̄ = 90.7°C','Fuera: T8, T15',''],
+      },
+      controlData:{
+        values:[89,91,90,88,92,90,89,96,91,93,90,88,91,89,97,90,91,90,89,91],
+        lcs:95, lc:90, lci:85
+      },
+      interp:[
+        'Los <strong>turnos 8 y 15</strong> registran 96°C y 97°C → <strong>fuera del LCS de 95°C</strong>. Riesgo de quemadura para el operario y posible alteración del producto.',
+        'El proceso es estable el resto del tiempo: los valores oscilan normalmente entre 88°C y 93°C, dentro de los límites de control.',
+        'La causa probable es una falla del termostato o del sistema de regulación de calor en esos turnos específicos. Verificar el mantenimiento preventivo del equipo.',
+        'Se recomienda instalar una <strong>alarma automática</strong> que alerte al operario cuando la temperatura supere 93°C (zona de advertencia), antes de alcanzar el LCS.',
+      ]
+    }
+  ],
+
+  radar: [
+    {
+      badge:'Radar — HSSO', context:'🏭 Planta Industrial "MetalPro" · Evaluación anual de riesgos',
+      title:'Nivel de Riesgo por Dimensión — Producción vs Bodega',
+      subtitle:'Escala: 1 (riesgo mínimo) a 10 (riesgo máximo) · 6 dimensiones de riesgo evaluadas',
+      ctx:'<strong>Situación:</strong> El coordinador de HSSO realizó la evaluación anual de riesgos en las áreas de Producción y Bodega de la planta "MetalPro". Se evalúan 6 dimensiones de riesgo en escala 1–10. El gráfico de radar permite ver de un vistazo qué área y qué tipo de riesgo requiere atención prioritaria.',
+      gloss:[['Área del polígono','Mayor área = mayor nivel de riesgo global en esa área. Permite comparar el riesgo total entre áreas.'],['Pico en el radar','La dimensión donde el polígono se "proyecta" más hacia afuera indica el riesgo más elevado en esa categoría.']],
+      tableData:{
+        headers:['Dimensión de Riesgo','Producción (1–10)','Bodega (1–10)','Área crítica'],
+        rows:[
+          ['Mecánico',9,4,'Producción ⚠️'],
+          ['Químico',6,5,'Similar'],
+          ['Ergonómico',5,8,'Bodega ⚠️'],
+          ['Ruido',8,3,'Producción ⚠️'],
+          ['Caídas',6,9,'Bodega ⚠️'],
+          ['Eléctrico',7,4,'Producción'],
+        ],
+        footer:['Promedio','6.8','5.5','—'],
+      },
+      radarLabels:['Mecánico','Químico','Ergonómico','Ruido','Caídas','Eléctrico'],
+      radarDs:[
+        {label:'Producción', data:[9,6,5,8,6,7], color: BLUE},
+        {label:'Bodega',     data:[4,5,8,3,9,4], color: RED},
+      ],
+      interp:[
+        '<strong>Producción</strong> tiene el mayor riesgo mecánico (9/10) y de ruido (8/10) → se requieren guardas de seguridad, mantenimiento de equipos y protección auditiva obligatoria.',
+        '<strong>Bodega</strong> tiene el mayor riesgo ergonómico (8/10) y de caídas (9/10) → señalización de pisos, capacitación en manejo de cargas y uso de cinturones lumbares.',
+        'El riesgo químico es similar en ambas áreas (5–6/10) → implementar uso de EPP respiratorio y hojas de seguridad (SDS) visibles en ambas áreas.',
+        'El riesgo eléctrico de Producción (7/10) requiere revisión inmediata del sistema eléctrico y capacitación en maniobras con equipo energizado.',
+      ]
+    },
+    {
+      badge:'Radar — Calidad', context:'🪚 Carpintería "El Roble" · Evaluación de 2 proveedores de madera',
+      title:'Desempeño de Proveedores — Proveedor A vs Proveedor B',
+      subtitle:'Criterios de evaluación: 1 (deficiente) a 10 (excelente) · 6 dimensiones',
+      ctx:'<strong>Situación:</strong> El área de compras de la carpintería "El Roble" evalúa a sus dos principales proveedores de madera en 6 criterios de desempeño. El gráfico de radar facilita la comparación multidimensional para tomar la decisión de compra.',
+      gloss:[['Homologación de proveedores','Proceso formal de evaluación y aprobación de proveedores según criterios de calidad, precio, entrega y servicio.']],
+      tableData:{
+        headers:['Criterio','Proveedor A (1–10)','Proveedor B (1–10)','Mejor opción'],
+        rows:[
+          ['Calidad material',9,7,'A'],
+          ['Precio',6,9,'B'],
+          ['Tiempo entrega',7,8,'B'],
+          ['Servicio postventa',8,5,'A'],
+          ['Cumplimiento',9,7,'A'],
+          ['Sostenibilidad',5,8,'B'],
+        ],
+        footer:['Promedio','7.3','7.3','Empate'],
+      },
+      radarLabels:['Calidad\nmaterial','Precio','Tiempo\nentrega','Servicio\npostventa','Cumplimiento','Sostenibilidad'],
+      radarDs:[
+        {label:'Proveedor A', data:[9,6,7,8,9,5], color: BLUE},
+        {label:'Proveedor B', data:[7,9,8,5,7,8], color: RED},
+      ],
+      interp:[
+        'El <strong>Proveedor A</strong> sobresale en calidad del material (9/10) y cumplimiento (9/10) → es el proveedor más confiable para pedidos críticos donde la calidad no puede fallar.',
+        'El <strong>Proveedor B</strong> tiene mejor precio (9/10) y sostenibilidad (8/10) → más adecuado para pedidos de menor exigencia técnica o cuando el costo es el factor principal.',
+        'El servicio postventa del Proveedor B (5/10) es un punto débil → si hay problemas con el material, la respuesta será lenta. Esto es un riesgo para la continuidad de producción.',
+        'Se recomienda <strong>diversificar proveedores</strong>: Proveedor A para madera estructural y de alta calidad, Proveedor B para materiales de menor especificación con ventaja de precio.',
+      ]
+    },
+    {
+      badge:'Radar — Control Calidad', context:'🐾 AgroResiduos · Evaluación de calidad de 2 lotes',
+      title:'Perfil de Calidad del Alimento Animal — Lote 1 vs Lote 2',
+      subtitle:'Criterios nutricionales y de inocuidad · Escala 1 (deficiente) a 10 (excelente)',
+      ctx:'<strong>Situación:</strong> El laboratorio de calidad evalúa el alimento animal en 6 dimensiones: proteína, humedad, pH, granulometría, contaminantes y empaque. El radar permite comparar el perfil de calidad de dos lotes para decidir cuál cumple mejor con las especificaciones del cliente.',
+      gloss:[['Granulometría','Tamaño de las partículas del alimento. Un tamaño uniforme mejora la palatabilidad y el consumo por parte del animal.'],['Inocuidad alimentaria','Garantía de que el alimento no causará daño al animal al ser consumido. Incluye ausencia de patógenos, toxinas y metales pesados.']],
+      tableData:{
+        headers:['Criterio de Calidad','Lote 1 (1–10)','Lote 2 (1–10)','Diferencia'],
+        rows:[
+          ['Proteína',8,9,'Lote 2 +1'],
+          ['Humedad',7,5,'Lote 1 +2'],
+          ['pH',9,7,'Lote 1 +2'],
+          ['Granulometría',6,9,'Lote 2 +3'],
+          ['Inocuidad',8,6,'Lote 1 +2 ⚠️'],
+          ['Empaque',9,7,'Lote 1 +2'],
+        ],
+        footer:['Promedio','7.8','7.2','Lote 1 mejor'],
+      },
+      radarLabels:['Proteína','Humedad','pH','Granulometría','Inocuidad','Empaque'],
+      radarDs:[
+        {label:'Lote 1', data:[8,7,9,6,8,9], color: BLUE},
+        {label:'Lote 2', data:[9,5,7,9,6,7], color: RED},
+      ],
+      interp:[
+        'El <strong>Lote 1</strong> tiene mejor inocuidad (8/10) y empaque (9/10) → más seguro para el consumo animal y con mejor presentación comercial.',
+        'El <strong>Lote 2</strong> tiene mejor granulometría (9/10) y proteína (9/10) → mejor perfil nutricional, pero la humedad baja (5/10) puede afectar la palatabilidad.',
+        'La <strong>inocuidad del Lote 2 (6/10)</strong> es preocupante → no liberar este lote al mercado hasta investigar el origen del problema (contaminante, proceso de cocción o materia prima).',
+        'El pH del Lote 2 (7/10) es aceptable pero inferior al Lote 1 (9/10) → revisar el proceso de fermentación y ajuste de acidez del Lote 2.',
+      ]
+    }
+  ],
+
+  apilada: [
+    {
+      badge:'Barras Apiladas — HSSO', context:'🦺 Constructora "Arco Firme" · 8 semanas de obra',
+      title:'Incidentes Laborales por Tipo y Semana',
+      subtitle:'Variable: Tipo de incidente · Seguimiento semanal del sistema de reporte HSSO',
+      ctx:'<strong>Situación:</strong> El coordinador de HSSO de "Arco Firme" lleva un registro semanal de los incidentes laborales clasificados por tipo (Caídas, Golpes, Cortes, Quemaduras). El gráfico de barras apiladas muestra tanto el total de incidentes por semana como la composición por tipo.',
+      gloss:[['Barra apilada','Cada barra total se divide en segmentos de colores. La altura total = total de incidentes. El color de cada segmento = cantidad de ese tipo de incidente.'],['Incidente','Evento no deseado que causa o tiene potencial de causar lesión, enfermedad o daño. Incluye accidentes y casi-accidentes.']],
+      tableData:{
+        headers:['Semana','Caídas','Golpes','Cortes','Quemaduras','Total'],
+        rows:[
+          ['Sem 1',4,5,2,0,11],
+          ['Sem 2',3,4,3,1,11],
+          ['Sem 3',6,7,3,2,18],
+          ['Sem 4',2,4,2,0,8],
+          ['Sem 5',3,5,2,0,10],
+          ['Sem 6',5,6,3,3,17],
+          ['Sem 7',4,4,2,0,10],
+          ['Sem 8',3,5,1,1,10],
+        ],
+        footer:['Total','30','40','18','7','95'],
+      },
+      stackLabels:['Sem 1','Sem 2','Sem 3','Sem 4','Sem 5','Sem 6','Sem 7','Sem 8'],
+      stackDs:[
+        {label:'Caídas',     data:[4,3,6,2,3,5,4,3], color: RED.f},
+        {label:'Golpes',     data:[5,4,7,4,5,6,4,5], color: BLUE.f},
+        {label:'Cortes',     data:[2,3,3,2,2,3,2,1], color: TEAL.f},
+        {label:'Quemaduras', data:[0,1,2,0,0,3,0,1], color: AMBER.f},
+      ],
+      interp:[
+        'Las <strong>semanas 3 y 6</strong> registran el mayor número total de incidentes (18 y 17) → investigar qué actividades de obra se realizaban esas semanas.',
+        'Los <strong>golpes</strong> son el tipo de incidente más frecuente y consistente a lo largo de todas las semanas → revisar el uso de casco, protección de manos y señalización de zonas de tránsito de materiales.',
+        'Las <strong>quemaduras</strong> aparecen solo en semanas 2, 3, 6 y 8 → coinciden probablemente con actividades de soldadura o instalaciones eléctricas. Verificar protocolo de trabajo en caliente.',
+        'La semana 4 tiene el menor número de incidentes (8) → identificar qué se hizo diferente esa semana (¿capacitación previa? ¿menor actividad? ¿más supervisión?) y replicarlo.',
+      ]
+    },
+    {
+      badge:'Barras Apiladas — Producción', context:'🐾 AgroResiduos S.A. · Planta piloto · 6 días de la semana',
+      title:'Unidades Producidas por Turno y Día de la Semana',
+      subtitle:'Turno Diurno vs Turno Nocturno · Planificación de recursos y EPP',
+      ctx:'<strong>Situación:</strong> El jefe de producción de AgroResiduos quiere saber en qué días se produce más y cuánto contribuye cada turno. Esta información es clave para planificar el número de operarios, la cantidad de insumos y el EPP disponible en cada turno.',
+      gloss:[['Turno productivo','Período de trabajo con mayor volumen de producción. Identificarlo permite asignar más recursos (personal, maquinaria) en esos momentos.']],
+      tableData:{
+        headers:['Día','T. Diurno (uds)','T. Nocturno (uds)','Total','% Diurno'],
+        rows:[
+          ['Lunes',320,210,530,'60.4%'],
+          ['Martes',410,240,650,'63.1%'],
+          ['Miércoles',380,230,610,'62.3%'],
+          ['Jueves',430,260,690,'62.3%'],
+          ['Viernes',400,250,650,'61.5%'],
+          ['Sábado',290,180,470,'61.7%'],
+        ],
+        footer:['Total','2230','1370','3600','61.9%'],
+      },
+      stackLabels:['Lun','Mar','Mié','Jue','Vie','Sáb'],
+      stackDs:[
+        {label:'Turno Diurno',   data:[320,410,380,430,400,290], color: BLUE.f},
+        {label:'Turno Nocturno', data:[210,240,230,260,250,180], color: TEAL.f},
+      ],
+      interp:[
+        'El <strong>turno diurno</strong> produce consistentemente más unidades que el nocturno (aprox. 60% del total) → mayor disponibilidad de personal especializado y mejor condición de trabajo.',
+        'Los <strong>martes y jueves</strong> son los días más productivos (650 y 690 unidades totales) → en esos días se debe garantizar stock suficiente de materia prima y disponibilidad de operarios.',
+        'El <strong>sábado</strong> tiene la menor producción (470 unidades) → si se requiere aumentar la capacidad semanal, optimizar el sábado es la primera palanca.',
+        'La producción nocturna es más baja los sábados (180 unidades) → verificar si hay menos personal programado o si las máquinas tienen mantenimiento en ese turno.',
+      ]
+    },
+    {
+      badge:'Barras Apiladas — Calidad', context:'🚗 Lavadero "Full Shine" · 200 vehículos/mes por tipo',
+      title:'Defectos por Tipo de Vehículo Atendido',
+      subtitle:'Tipos: Sedán, Camioneta, SUV, Moto · Defectos: Manchado, Rayones, Vidrios, Tapicería',
+      ctx:'<strong>Situación:</strong> El jefe de calidad del lavadero "Full Shine" quiere saber qué tipos de defectos se presentan con mayor frecuencia según el tipo de vehículo. Esto permite ajustar el protocolo de lavado para cada categoría de vehículo.',
+      gloss:[['Protocolo específico','Procedimiento de lavado adaptado a las características de cada tipo de vehículo (tamaño, tipo de pintura, materiales de la tapicería).']],
+      tableData:{
+        headers:['Vehículo','Manchado','Rayones','Vidrios','Tapicería','Total'],
+        rows:[
+          ['Sedán',18,12,8,5,43],
+          ['Camioneta',14,9,12,8,43],
+          ['SUV',10,7,8,6,31],
+          ['Moto',3,2,1,0,6],
+        ],
+        footer:['Total','45','30','29','19','123'],
+      },
+      stackLabels:['Sedán','Camioneta','SUV','Moto'],
+      stackDs:[
+        {label:'Manchado pintura', data:[18,14,10,3], color: RED.f},
+        {label:'Rayones',          data:[12,9,7,2], color: BLUE.f},
+        {label:'Vidrios sucios',   data:[8,12,8,1], color: TEAL.f},
+        {label:'Tapicería húmeda', data:[5,8,6,0], color: AMBER.f},
+      ],
+      interp:[
+        'Los <strong>sedán</strong> concentran el mayor número total de defectos (43) en términos absolutos, por ser el tipo más frecuente. El defecto dominante es el manchado de pintura.',
+        'Las <strong>camionetas</strong> tienen mayor proporción de "vidrios sucios" (12) en relación con su tamaño → revisar el protocolo de limpieza de lunas panorámicas y vidrios traseros.',
+        'Las <strong>camionetas y SUV</strong> tienen mayor incidencia de "tapicería húmeda" → se deben usar secadores de aire de mayor potencia o extender el tiempo de secado interior.',
+        'Las <strong>motos</strong> tienen casi cero defectos de tapicería (no aplica) pero sí manchado → ajustar la concentración del producto de lavado para este tipo de vehículo.',
+      ]
+    }
+  ]
+};
+
+// ══════════════════════════════════════
+// RENDER ENGINE
+// ══════════════════════════════════════
+
+function renderExample(type, idx) {
+  const ex = examples[type][idx];
+  const panelId = 'panel-' + type;
+  const canvasId = type + '_chart_' + idx;
+
+  let glossHTML = '';
+  if (ex.gloss && ex.gloss.length) {
+    glossHTML = `<div class="gloss-block"><div class="gloss-title">📚 Términos en este gráfico</div>${ex.gloss.map(g=>`<div class="gloss-item"><strong>${g[0]}:</strong> <span>${g[1]}</span></div>`).join('')}</div>`;
+  }
+
+  // Build data table HTML
+  let tableHTML = '';
+  if (ex.tableData) {
+    tableHTML = `
+    <div style="margin-bottom:18px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--slate-light);margin-bottom:8px;">📊 Datos del ejemplo</div>
+      <div class="data-table-wrap">
+        <table>
+          <tr>${ex.tableData.headers.map(h=>`<th>${h}</th>`).join('')}</tr>
+          ${ex.tableData.rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}
+          ${ex.tableData.footer ? `<tr>${ex.tableData.footer.map(c=>`<td>${c}</td>`).join('')}</tr>` : ''}
+        </table>
+      </div>
+    </div>`;
+  }
+
+  const isBoxplot = type === 'boxplot';
+  const chartEl = isBoxplot
+    ? `<div id="${canvasId}" style="width:100%;height:300px;"></div>`
+    : `<div class="chart-container"><canvas id="${canvasId}"></canvas></div>`;
+
+  const html = `
+  <div class="chart-card">
+    <div class="card-header">
+      <div class="card-meta">
+        <span class="graph-type-badge">${ex.badge}</span>
+        <span class="context-badge">${ex.context}</span>
+      </div>
+      <div class="card-title">${ex.title}</div>
+      <div class="card-subtitle">${ex.subtitle}</div>
+    </div>
+    <div class="card-body">
+      <div class="context-block">${ex.ctx}</div>
+      ${glossHTML}
+      ${tableHTML}
+      ${chartEl}
+      <div class="interp-block">
+        <div class="interp-head">📖 Interpretación</div>
+        <div class="interp-body">${ex.interp.map(it=>`<div class="interp-item"><div class="interp-dot"></div><div>${it}</div></div>`).join('')}</div>
+      </div>
+    </div>
+  </div>`;
+
+  document.getElementById(panelId).innerHTML = html;
+
+  // Draw chart
+  setTimeout(() => {
+    if (type === 'boxplot') { renderBoxplot(canvasId, ex); return; }
+    const ctx2 = document.getElementById(canvasId).getContext('2d');
+    if (type === 'barras') renderBarras(ctx2, ex);
+    else if (type === 'circular') renderCircular(ctx2, ex);
+    else if (type === 'histograma') renderHistograma(ctx2, ex);
+    else if (type === 'poligono') renderPoligono(ctx2, ex);
+    else if (type === 'dispersion') renderDispersion(ctx2, ex);
+    else if (type === 'control') renderControl(ctx2, ex);
+    else if (type === 'radar') renderRadar(ctx2, ex);
+    else if (type === 'apilada') renderApilada(ctx2, ex);
+  }, 60);
+}
+
+function renderBarras(ctx2, ex) {
+  new Chart(ctx2, {
+    type: 'bar',
+    plugins: [datalabelPlugin],
+    data: {
+      labels: ex.labels,
+      datasets: [{
+        label: 'Frecuencia',
+        data: ex.data,
+        backgroundColor: ex.data.map((_, i) => i === 0 ? ex.color.f : ex.color.f.replace(',0.82)', `,${0.5 + 0.06*i})`)),
+        borderColor: ex.color.s,
+        borderWidth: 1.5,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      indexAxis: ex.horizontal ? 'y' : 'x',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: ex.horizontal ? grid : { display: false }, ticks: { font: { size: 10 } } },
+        y: { grid: ex.horizontal ? { display: false } : grid, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function renderCircular(ctx2, ex) {
+  const colors = [BLUE.f, RED.f, TEAL.f, AMBER.f, GREEN.f, SLATE.f,
+    'rgba(120,53,15,0.8)', 'rgba(5,150,105,0.8)'];
+  new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: ex.labels,
+      datasets: [{
+        data: ex.data,
+        backgroundColor: colors.slice(0, ex.data.length),
+        borderColor: '#fff', borderWidth: 3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '50%',
+      plugins: {
+        legend: { position: 'right', labels: { font: { size: 10.5 }, padding: 10, boxWidth: 14 } },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+              const pct = ((ctx.parsed/total)*100).toFixed(1);
+              return ` ${ctx.label.split('(')[0].trim()}: ${ctx.parsed} (${pct}%)`;
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderHistograma(ctx2, ex) {
+  new Chart(ctx2, {
+    type: 'bar',
+    plugins: [datalabelPlugin],
+    data: {
+      labels: ex.labels,
+      datasets: [{
+        label: 'Frecuencia Absoluta',
+        data: ex.data,
+        backgroundColor: ex.color.f,
+        borderColor: ex.color.s,
+        borderWidth: 1.5,
+        borderRadius: { topLeft: 4, topRight: 4 },
+        borderSkipped: false,
+        categoryPercentage: 1.0,
+        barPercentage: 0.98,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, title: { display: true, text: ex.labels[0].includes('°') ? 'Temperatura (°C)' : ex.labels[0].includes('min') ? 'Tiempo (min)' : 'Intervalos', color: '#4a5568', font:{ size: 11 } } },
+        y: { grid, beginAtZero: true, title: { display: true, text: 'Frecuencia Absoluta', color:'#4a5568', font:{ size: 11 } } }
+      }
+    }
+  });
+}
+
+function renderPoligono(ctx2, ex) {
+  new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels: ex.labels,
+      datasets: ex.ds.map(d => ({
+        label: d.label,
+        data: d.data,
+        borderColor: d.color.s,
+        backgroundColor: d.color.p,
+        fill: true, tension: 0.4,
+        pointBackgroundColor: d.color.s,
+        pointRadius: 5, pointHoverRadius: 7,
+        borderWidth: 2.5,
+      }))
+    },
+    plugins: [datalabelPlugin],
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { font: { size: 11 }, padding: 14 } } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid, beginAtZero: true, title: { display: true, text: 'Frecuencia', color:'#4a5568' } }
+      }
+    }
+  });
+}
+
+// ── BOXPLOT — pure Canvas drawing (no Chart.js) ──
+function renderBoxplot(containerId, ex) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+
+  const bpd = ex.bpData;
+  const DPR = window.devicePixelRatio || 1;
+  const W = container.offsetWidth || 620;
+  const H = 300;
+
+  const canvas = document.createElement('canvas');
+  canvas.width  = W * DPR;
+  canvas.height = H * DPR;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  canvas.style.display = 'block';
+  container.appendChild(canvas);
+  const c = canvas.getContext('2d');
+  c.scale(DPR, DPR);
+
+  // ── layout
+  const PAD_L = 52, PAD_R = 24, PAD_T = 24, PAD_B = 52;
+  const plotW = W - PAD_L - PAD_R;
+  const plotH = H - PAD_T - PAD_B;
+
+  // ── value range
+  const allVals = bpd.flatMap(b => [b.min, b.q1, b.med, b.q3, b.max, ...(b.outliers||[])]);
+  const vMin = Math.floor(Math.min(...allVals) - 1);
+  const vMax = Math.ceil(Math.max(...allVals) + 1);
+
+  function yPx(v) {
+    return PAD_T + plotH - ((v - vMin) / (vMax - vMin)) * plotH;
+  }
+
+  // ── background
+  c.fillStyle = '#f7f9fc';
+  c.fillRect(0, 0, W, H);
+
+  // ── grid lines + y labels
+  const tickCount = 6;
+  c.textAlign = 'right';
+  c.textBaseline = 'middle';
+  c.font = `11px "Source Sans 3", sans-serif`;
+  c.fillStyle = '#718096';
+  for (let i = 0; i <= tickCount; i++) {
+    const v = vMin + (vMax - vMin) * i / tickCount;
+    const y = yPx(v);
+    c.strokeStyle = 'rgba(200,210,225,0.9)';
+    c.lineWidth = 1;
+    c.beginPath(); c.moveTo(PAD_L, y); c.lineTo(W - PAD_R, y); c.stroke();
+    c.fillStyle = '#718096';
+    c.fillText(v.toFixed(1), PAD_L - 6, y);
+  }
+
+  // ── y-axis label
+  c.save();
+  c.translate(12, PAD_T + plotH / 2);
+  c.rotate(-Math.PI / 2);
+  c.textAlign = 'center';
+  c.font = `11px "Source Sans 3", sans-serif`;
+  c.fillStyle = '#4a5568';
+  c.fillText(ex.yAxisLabel || 'Valor', 0, 0);
+  c.restore();
+
+  // ── draw each box
+  const n = bpd.length;
+  const slotW = plotW / n;
+  const BOX_W = Math.min(slotW * 0.38, 70);
+
+  // Tooltip state
+  let hoverIdx = -1;
+
+  bpd.forEach((b, i) => {
+    const cx = PAD_L + slotW * i + slotW / 2;
+    const bx = cx - BOX_W / 2;
+    const boxColor   = b.rawColor || ['#2055a4','#c0392b','#0e7490'][i % 3];
+    const boxColorA  = b.rawColor ? b.rawColor.replace('1)','0.22)') : ['rgba(32,85,164,0.18)','rgba(192,57,43,0.18)','rgba(14,116,144,0.18)'][i % 3];
+
+    const yQ1  = yPx(b.q1);
+    const yQ3  = yPx(b.q3);
+    const yMed = yPx(b.med);
+    const yMin = yPx(b.min);
+    const yMax = yPx(b.max);
+    const yMean= yPx(b.mean);
+
+    // Box fill
+    c.fillStyle = boxColorA;
+    c.beginPath();
+    c.roundRect(bx, yQ3, BOX_W, yQ1 - yQ3, 4);
+    c.fill();
+
+    // Box border
+    c.strokeStyle = boxColor;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(bx, yQ3, BOX_W, yQ1 - yQ3, 4);
+    c.stroke();
+
+    // Whisker: upper  (Q3 → max)
+    c.strokeStyle = boxColor;
+    c.lineWidth = 2;
+    c.setLineDash([]);
+    c.beginPath(); c.moveTo(cx, yQ3); c.lineTo(cx, yMax); c.stroke();
+    // cap
+    c.beginPath(); c.moveTo(cx - BOX_W*0.2, yMax); c.lineTo(cx + BOX_W*0.2, yMax); c.stroke();
+
+    // Whisker: lower (Q1 → min)
+    c.beginPath(); c.moveTo(cx, yQ1); c.lineTo(cx, yMin); c.stroke();
+    c.beginPath(); c.moveTo(cx - BOX_W*0.2, yMin); c.lineTo(cx + BOX_W*0.2, yMin); c.stroke();
+
+    // Median line (inside box)
+    c.strokeStyle = boxColor;
+    c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(bx + 2, yMed); c.lineTo(bx + BOX_W - 2, yMed); c.stroke();
+
+    // Median label
+    c.font = `bold 10px "Source Sans 3", sans-serif`;
+    c.fillStyle = boxColor;
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    c.fillText(`Me=${b.med}`, bx + BOX_W + 4, yMed);
+
+    // Mean cross ✕
+    const MR = 5;
+    c.strokeStyle = '#c0392b';
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(cx - MR, yMean - MR); c.lineTo(cx + MR, yMean + MR); c.stroke();
+    c.beginPath(); c.moveTo(cx + MR, yMean - MR); c.lineTo(cx - MR, yMean + MR); c.stroke();
+
+    // Mean label
+    c.font = `10px "Source Sans 3", sans-serif`;
+    c.fillStyle = '#c0392b';
+    c.textAlign = 'right';
+    c.fillText(`x̄=${b.mean.toFixed(1)}`, bx - 4, yMean);
+
+    // Q1 / Q3 labels
+    c.font = `9px "Source Sans 3", sans-serif`;
+    c.fillStyle = '#718096';
+    c.textAlign = 'right';
+    c.fillText(`Q3=${b.q3}`, bx - 4, yQ3);
+    c.fillText(`Q1=${b.q1}`, bx - 4, yQ1);
+
+    // Min / Max labels
+    c.textAlign = 'center';
+    c.fillStyle = '#718096';
+    c.fillText(`Máx=${b.max}`, cx, yMax - 8);
+    c.fillText(`Mín=${b.min}`, cx, yMin + 9);
+
+    // Outliers
+    (b.outliers || []).forEach(o => {
+      const yo = yPx(o);
+      c.beginPath();
+      c.arc(cx, yo, 5, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(192,57,43,0.85)';
+      c.fill();
+      c.strokeStyle = '#8b1a1a';
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.font = `bold 9px "Source Sans 3"`;
+      c.fillStyle = '#8b1a1a';
+      c.textAlign = 'left';
+      c.fillText(` ← outlier (${o})`, cx + 7, yo);
+    });
+
+    // X label
+    c.font = `12px "Source Sans 3", sans-serif`;
+    c.fillStyle = '#1a202c';
+    c.textAlign = 'center';
+    c.textBaseline = 'top';
+    c.fillText(b.label, cx, H - PAD_B + 10);
+  });
+
+  // ── Legend
+  const legItems = [
+    { color: '#2055a4', label: 'Caja (Q1–Q3)', type: 'box' },
+    { color: '#2055a4', label: 'Mediana (línea)', type: 'line' },
+    { color: '#c0392b', label: 'Media x̄ (✕)', type: 'cross' },
+    { color: 'rgba(192,57,43,0.85)', label: 'Outlier', type: 'circle' },
+  ];
+  let lx = PAD_L;
+  const ly = 6;
+  c.font = `11px "Source Sans 3", sans-serif`;
+  c.textBaseline = 'middle';
+  legItems.forEach(item => {
+    if (item.type === 'box') {
+      c.fillStyle = 'rgba(32,85,164,0.2)';
+      c.fillRect(lx, ly, 16, 11);
+      c.strokeStyle = '#2055a4'; c.lineWidth = 1.5;
+      c.strokeRect(lx, ly, 16, 11);
+    } else if (item.type === 'line') {
+      c.strokeStyle = '#2055a4'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(lx, ly+5); c.lineTo(lx+16, ly+5); c.stroke();
+    } else if (item.type === 'cross') {
+      c.strokeStyle = '#c0392b'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(lx+3,ly+2); c.lineTo(lx+13,ly+10); c.stroke();
+      c.beginPath(); c.moveTo(lx+13,ly+2); c.lineTo(lx+3,ly+10); c.stroke();
+    } else {
+      c.beginPath(); c.arc(lx+8,ly+5,5,0,Math.PI*2);
+      c.fillStyle='rgba(192,57,43,0.85)'; c.fill();
+    }
+    c.fillStyle = '#4a5568';
+    c.fillText(item.label, lx + 20, ly + 5);
+    lx += c.measureText(item.label).width + 34;
+  });
+}
+
+function renderDispersion(ctx2, ex) {
+  new Chart(ctx2, {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Observaciones',
+        data: ex.scatterPoints,
+        backgroundColor: ex.color.f,
+        pointRadius: 5.5,
+        pointHoverRadius: 7,
+        pointBorderColor: ex.color.s,
+        pointBorderWidth: 1,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid, title: { display: true, text: ex.xLabel, color:'#4a5568', font:{size:11} } },
+        y: { grid, title: { display: true, text: ex.yLabel, color:'#4a5568', font:{size:11} } }
+      }
+    }
+  });
+}
+
+function renderControl(ctx2, ex) {
+  const cd = ex.controlData;
+  const labels = cd.values.map((_, i) => `Lote ${i+1}`);
+  new Chart(ctx2, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Valor medido',
+          data: cd.values,
+          borderColor: BLUE.s,
+          backgroundColor: BLUE.p,
+          fill: true, tension: 0.3, borderWidth: 2.5,
+          pointBackgroundColor: cd.values.map(v => v > cd.lcs || v < cd.lci ? RED.s : BLUE.s),
+          pointRadius: cd.values.map(v => v > cd.lcs || v < cd.lci ? 8 : 4),
+          pointBorderColor: cd.values.map(v => v > cd.lcs || v < cd.lci ? RED.s : BLUE.s),
+          pointHoverRadius: 8,
+        },
+        {
+          label: `LCS = ${cd.lcs}`, data: Array(cd.values.length).fill(cd.lcs),
+          borderColor: RED.s, borderDash:[7,4], borderWidth:2, pointRadius:0, fill:false
+        },
+        {
+          label: `LC = ${cd.lc}`, data: Array(cd.values.length).fill(cd.lc),
+          borderColor: AMBER.s, borderDash:[4,4], borderWidth:1.5, pointRadius:0, fill:false
+        },
+        {
+          label: `LCI = ${cd.lci}`, data: Array(cd.values.length).fill(cd.lci),
+          borderColor: RED.s, borderDash:[7,4], borderWidth:2, pointRadius:0, fill:false
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { font:{size:10.5}, padding:12 } } },
+      scales: {
+        x: { grid:{ display:false }, ticks:{ font:{size:9.5}, maxRotation:45 } },
+        y: { grid, title:{ display:true, text:'Valor medido', color:'#4a5568', font:{size:11} } }
+      }
+    }
+  });
+}
+
+function renderRadar(ctx2, ex) {
+  const colors = [BLUE, RED, TEAL, AMBER, GREEN];
+  new Chart(ctx2, {
+    type: 'radar',
+    data: {
+      labels: ex.radarLabels,
+      datasets: ex.radarDs.map((d, i) => ({
+        label: d.label,
+        data: d.data,
+        borderColor: d.color.s,
+        backgroundColor: d.color.p,
+        pointBackgroundColor: d.color.s,
+        borderWidth: 2.5, pointRadius: 4,
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { font:{size:11}, padding:14 } } },
+      scales: {
+        r: {
+          grid:{ color:'rgba(221,227,236,1)' },
+          angleLines:{ color:'rgba(221,227,236,1)' },
+          pointLabels:{ font:{size:10.5}, color:'#4a5568' },
+          ticks:{ font:{size:9}, color:'#718096', backdropColor:'transparent' },
+          min: 0, max: 10
+        }
+      }
+    }
+  });
+}
+
+function renderApilada(ctx2, ex) {
+  const colorArr = [RED.f, BLUE.f, TEAL.f, AMBER.f, GREEN.f, SLATE.f];
+  new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: ex.stackLabels,
+      datasets: ex.stackDs.map((d, i) => ({
+        label: d.label, data: d.data,
+        backgroundColor: d.color || colorArr[i],
+        borderRadius: i === ex.stackDs.length-1 ? { topLeft:4, topRight:4 } : 0,
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { font:{size:10.5}, padding:14 } } },
+      scales: {
+        x: { stacked:true, grid:{ display:false } },
+        y: { stacked:true, grid, title:{ display:true, text:'Cantidad', color:'#4a5568' } }
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════
+// INITIALIZE ALL PANELS ON LOAD
+// ══════════════════════════════════════
+const allTypes = ['barras','circular','histograma','poligono','boxplot','dispersion','control','radar','apilada'];
+allTypes.forEach(t => renderExample(t, 0));
+
+// Frequency tables charts
+new Chart(document.getElementById('freqNoAgrupada').getContext('2d'), {
+  type: 'bar', plugins:[datalabelPlugin],
+  data: {
+    labels:['0 defectos','1 defecto','2 defectos','3 defectos','4 defectos'],
+    datasets:[{
+      label:'Frecuencia Absoluta', data:[12,18,11,7,2],
+      backgroundColor:[BLUE.f,BLUE.f.replace(',0.82)',',0.7)'),BLUE.f.replace(',0.82)',',0.55)'),BLUE.f.replace(',0.82)',',0.4)'),BLUE.f.replace(',0.82)',',0.25)')],
+      borderColor:BLUE.s, borderWidth:1.5, borderRadius:6, borderSkipped:false
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{display:false}},y:{grid, beginAtZero:true}}
+  }
+});
+
+new Chart(document.getElementById('freqAgrupada').getContext('2d'), {
+  type:'bar', plugins:[datalabelPlugin],
+  data:{
+    labels:['[2,4)','[4,6)','[6,8)','[8,10)','[10,12)','[12,14)'],
+    datasets:[{
+      label:'Frecuencia', data:[3,8,14,9,4,2],
+      backgroundColor:TEAL.f, borderColor:TEAL.s, borderWidth:1.5,
+      borderRadius:{topLeft:4,topRight:4}, borderSkipped:false,
+      categoryPercentage:1.0, barPercentage:0.97,
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{display:false},title:{display:true,text:'Días de entrega',color:'#4a5568',font:{size:11}}},
+      y:{grid, beginAtZero:true,title:{display:true,text:'Frecuencia',color:'#4a5568',font:{size:11}}}
+    }
+  }
+});
+</script>
+</body>
+</html>
